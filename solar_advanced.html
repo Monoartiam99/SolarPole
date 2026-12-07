@@ -958,6 +958,7 @@
                 "Inter",
                 -apple-system,
                 BlinkMacSystemFont,
+                "Noto Sans Devanagari",
                 sans-serif;
             height: 100vh;
             overflow: hidden;
@@ -4766,6 +4767,13 @@
                         <i class="fas fa-arrow-left" aria-hidden="true"></i>
                         Back to Home
                     </a>
+                    <label class="language-selector" style="display: flex; align-items: center; gap: 8px; color: var(--text)">
+                        Language
+                        <select id="languageSelect" aria-label="Language">
+                            <option value="en">English</option>
+                            <option value="hi">हिन्दी</option>
+                        </select>
+                    </label>
                 </div>
                 <div class="header-brand">
                     <div class="logo">
@@ -5537,6 +5545,85 @@
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
 
     <script>
+        const languageSelect = document.getElementById("languageSelect");
+        let currentLanguage = localStorage.getItem("solarpole-language") === "hi" ? "hi" : "en";
+        let languageMessages = {};
+        let reverseLanguageMessages = {};
+
+        function translateNode(node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                const currentText = node.textContent || "";
+                const normalizedText = currentText.trim().replace(/\s+/g, " ");
+                const translatedText = currentLanguage === "hi"
+                    ? languageMessages[normalizedText]
+                    : reverseLanguageMessages[normalizedText];
+                if (translatedText) {
+                    const leadingWhitespace = currentText.match(/^\s*/)?.[0] || "";
+                    const trailingWhitespace = currentText.match(/\s*$/)?.[0] || "";
+                    node.textContent = `${leadingWhitespace}${translatedText}${trailingWhitespace}`;
+                }
+                return;
+            }
+
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+            const element = node;
+            if (element.tagName === "SCRIPT" || element.tagName === "STYLE") return;
+            for (const attribute of ["placeholder", "title", "aria-label"]) {
+                const value = element.getAttribute(attribute);
+                if (!value) continue;
+                const translatedValue = currentLanguage === "hi"
+                    ? languageMessages[value]
+                    : reverseLanguageMessages[value];
+                if (translatedValue) element.setAttribute(attribute, translatedValue);
+            }
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            let textNode;
+            while ((textNode = walker.nextNode())) translateNode(textNode);
+        }
+
+        function setLanguage(language) {
+            currentLanguage = language;
+            localStorage.setItem("solarpole-language", language);
+            document.documentElement.lang = language;
+            document.title = language === "hi"
+                ? languageMessages[document.title] || document.title
+                : reverseLanguageMessages[document.title] || document.title;
+            if (languageSelect) languageSelect.value = language;
+            translateNode(document.body);
+            window.dispatchEvent(new CustomEvent("solarpole-language-change", { detail: language }));
+        }
+
+        languageSelect?.addEventListener("change", (event) => setLanguage(event.target.value));
+        fetch("/translations.json")
+            .then((response) => {
+                if (!response.ok) throw new Error(`Could not load translations: ${response.status}`);
+                return response.json();
+            })
+            .then((messages) => {
+                languageMessages = messages;
+                reverseLanguageMessages = Object.fromEntries(
+                    Object.entries(messages).map(([english, hindi]) => [hindi, english])
+                );
+                document.documentElement.lang = currentLanguage;
+                document.title = currentLanguage === "hi"
+                    ? languageMessages[document.title] || document.title
+                    : reverseLanguageMessages[document.title] || document.title;
+                if (languageSelect) languageSelect.value = currentLanguage;
+                translateNode(document.body);
+                const translationObserver = new MutationObserver((records) => {
+                    for (const record of records) {
+                        if (record.type === "characterData") translateNode(record.target);
+                        for (const addedNode of record.addedNodes) translateNode(addedNode);
+                    }
+                });
+                translationObserver.observe(document.body, {
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
+            })
+            .catch((error) => console.error(error));
+
         // ============================================
         // APPLICATION STATE & GLOBALS
         // ============================================
