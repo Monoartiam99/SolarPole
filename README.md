@@ -82,6 +82,9 @@ SolarPole gives a **fast, free, data-backed first answer**. It combines satellit
 ### 📄 Reports
 - One-click **PDF report** export (jsPDF + html2canvas)
 
+### 🌐 Languages
+- Switch between **English and Hindi** from the language selector; the preference is saved across navigation.
+
 <!--
 📸 Add screenshots here once you have them, for example:
 

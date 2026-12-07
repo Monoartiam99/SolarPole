@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 // @ts-ignore
 import logoImg from './assets/images/logo.png';
 
+
 import {
   Sun,
   Moon,
@@ -50,6 +51,89 @@ interface FeatureItem {
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<'en' | 'hi'>(() =>
+    localStorage.getItem('solarpole-language') === 'hi' ? 'hi' : 'en'
+  );
+  const [translations, setTranslations] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch('/translations.json')
+      .then((response) => {
+        if (!response.ok) throw new Error(`Could not load translations: ${response.status}`);
+        return response.json() as Promise<Record<string, string>>;
+      })
+      .then(setTranslations)
+      .catch((error: unknown) => console.error(error));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('solarpole-language', language);
+    document.documentElement.lang = language;
+
+    const reverseTranslations = Object.fromEntries(
+      Object.entries(translations).map(([english, hindi]) => [hindi, english])
+    );
+    const currentTitle = document.title;
+    document.title = language === 'hi'
+      ? translations[currentTitle] ?? currentTitle
+      : reverseTranslations[currentTitle] ?? currentTitle;
+    const applyTranslations = (root: Node = document.body) => {
+      if (root.nodeType === Node.TEXT_NODE) {
+        const textNode = root as Text;
+        const currentText = textNode.textContent ?? '';
+        const trimmedText = currentText.trim().replace(/\s+/g, ' ');
+        const translatedText = language === 'hi'
+          ? translations[trimmedText]
+          : reverseTranslations[trimmedText];
+        if (translatedText) {
+          const leadingWhitespace = currentText.match(/^\s*/)?.[0] ?? '';
+          const trailingWhitespace = currentText.match(/\s*$/)?.[0] ?? '';
+          textNode.textContent = `${leadingWhitespace}${translatedText}${trailingWhitespace}`;
+        }
+        return;
+      }
+
+      if (!(root instanceof Element)) return;
+      const translateAttributes = (element: Element) => {
+        for (const attribute of ['placeholder', 'title', 'aria-label']) {
+          const value = element.getAttribute(attribute);
+          if (!value) continue;
+          const translatedValue = language === 'hi'
+            ? translations[value]
+            : reverseTranslations[value];
+          if (translatedValue) element.setAttribute(attribute, translatedValue);
+        }
+      };
+      translateAttributes(root);
+      root.querySelectorAll('[placeholder], [title], [aria-label]').forEach(translateAttributes);
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const textNode = node as Text;
+        const currentText = textNode.textContent ?? '';
+        const trimmedText = currentText.trim().replace(/\s+/g, ' ');
+        const translatedText = language === 'hi'
+          ? translations[trimmedText]
+          : reverseTranslations[trimmedText];
+        if (translatedText) {
+          const leadingWhitespace = currentText.match(/^\s*/)?.[0] ?? '';
+          const trailingWhitespace = currentText.match(/\s*$/)?.[0] ?? '';
+          textNode.textContent = `${leadingWhitespace}${translatedText}${trailingWhitespace}`;
+        }
+      }
+    };
+
+    applyTranslations();
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === 'characterData') applyTranslations(record.target);
+        record.addedNodes.forEach(applyTranslations);
+      }
+    });
+    observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
+  }, [language, translations]);
+
   // Mobile menu state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -219,7 +303,7 @@ export default function App() {
         {/* Night Background Image (Back Layer) */}
 
         {/* // change */}
-         {/* <img 
+        {/* <img 
         src ="assets/images/solar-night.png"
           //src="https://gen.krea.ai/images/5f356600-153c-4611-b781-83a702d89a98.png" 
           alt="Solar house at night background" 
@@ -244,7 +328,7 @@ export default function App() {
         /> */}
         {/* //change */}
         {/* Day Background Image (Front Layer) */}
-         {/* <img 
+        {/* <img 
           //src="https://i.pinimg.com/736x/ea/cc/30/eacc30a4c64e03c37177f8fcae5696b5.jpg" 
           src="assets/images/solar-day.png"
           alt="Solar house in daylight background" 
@@ -271,45 +355,41 @@ export default function App() {
 
 
 
-       {/* Mobile Night */}
-<img
-  src="https://gen.krea.ai/images/5f356600-153c-4611-b781-83a702d89a98.png"
-  alt="Solar house at night background"
-  className={`block lg:hidden absolute inset-0 w-full h-full object-cover bg-front ${
-    isDayMode ? "pull-down z-0" : "opacity-100 scale-100 z-10"
-  }`}
-  referrerPolicy="no-referrer"
-/>
+        {/* Mobile Night */}
+        <img
+          src="https://gen.krea.ai/images/5f356600-153c-4611-b781-83a702d89a98.png"
+          alt="Solar house at night background"
+          className={`block lg:hidden absolute inset-0 w-full h-full object-cover bg-front ${isDayMode ? "pull-down z-0" : "opacity-100 scale-100 z-10"
+            }`}
+          referrerPolicy="no-referrer"
+        />
 
-{/* Desktop Night */}
-<img
-  src="https://www.krea.ai/api/img?f=webp&i=https%3A%2F%2Fgen.krea.ai%2Fimages%2F71d667f6-d5cb-483b-9391-5db2c3cf3bb3.png"
-  alt="Solar house at night background"
-  className={`hidden lg:block absolute inset-0 w-full h-full object-cover bg-front ${
-    isDayMode ? "pull-down z-0" : "opacity-100 scale-100 z-10"
-  }`}
-  referrerPolicy="no-referrer"
-/>
+        {/* Desktop Night */}
+        <img
+          src="https://www.krea.ai/api/img?f=webp&i=https%3A%2F%2Fgen.krea.ai%2Fimages%2F71d667f6-d5cb-483b-9391-5db2c3cf3bb3.png"
+          alt="Solar house at night background"
+          className={`hidden lg:block absolute inset-0 w-full h-full object-cover bg-front ${isDayMode ? "pull-down z-0" : "opacity-100 scale-100 z-10"
+            }`}
+          referrerPolicy="no-referrer"
+        />
 
-{/* Mobile Day */}
-<img
-  src="https://i.pinimg.com/736x/ea/cc/30/eacc30a4c64e03c37177f8fcae5696b5.jpg"
-  alt="Solar house in daylight background"
-  className={`block lg:hidden absolute inset-0 w-full h-full object-cover bg-front ${
-    isDayMode ? "opacity-100 scale-100 z-10" : "pull-down z-0"
-  }`}
-  referrerPolicy="no-referrer"
-/>
+        {/* Mobile Day */}
+        <img
+          src="https://i.pinimg.com/736x/ea/cc/30/eacc30a4c64e03c37177f8fcae5696b5.jpg"
+          alt="Solar house in daylight background"
+          className={`block lg:hidden absolute inset-0 w-full h-full object-cover bg-front ${isDayMode ? "opacity-100 scale-100 z-10" : "pull-down z-0"
+            }`}
+          referrerPolicy="no-referrer"
+        />
 
-{/* Desktop Day */}
-<img
-  src="https://www.krea.ai/api/img?f=webp&i=https%3A%2F%2Fgen.krea.ai%2Fimages%2F32524108-d874-4bf7-a8f8-8a102f75f14c.png"
-  alt="Solar house in daylight background"
-  className={`hidden lg:block absolute inset-0 w-full h-full object-cover bg-front ${
-    isDayMode ? "opacity-100 scale-100 z-10" : "pull-down z-0"
-  }`}
-  referrerPolicy="no-referrer"
-/>
+        {/* Desktop Day */}
+        <img
+          src="https://www.krea.ai/api/img?f=webp&i=https%3A%2F%2Fgen.krea.ai%2Fimages%2F32524108-d874-4bf7-a8f8-8a102f75f14c.png"
+          alt="Solar house in daylight background"
+          className={`hidden lg:block absolute inset-0 w-full h-full object-cover bg-front ${isDayMode ? "opacity-100 scale-100 z-10" : "pull-down z-0"
+            }`}
+          referrerPolicy="no-referrer"
+        />
 
 
 
@@ -377,7 +457,17 @@ export default function App() {
           </div>
 
           {/* Call-to-Action - Right side */}
-          <div className="hidden md:flex items-center z-10">
+          <div className="hidden md:flex items-center gap-3 z-10">
+                <select
+              aria-label="Language"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value === 'hi' ? 'hi' : 'en')}
+             className="rounded-[0.8rem] border border-transparent bg-transparent backdrop-blur-[8px] px-2 py-1.5 text-[#ffffffd6] text-[0.85rem]"
+              
+            >
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+            </select>
             <button
               onClick={() => { window.location.href = '/solar_advanced.html'; }}
               className="relative px-6 py-2.5 rounded-full font-semibold text-sm transition-all duration-300 bg-linear-to-r from-amber-500 to-yellow-400 text-slate-950 shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:shadow-[0_0_25px_rgba(245,158,11,0.5)] hover:scale-[1.03] active:scale-95 cursor-pointer flex items-center space-x-1.5"
@@ -451,6 +541,18 @@ export default function App() {
               : "border-b border-white/5 text-white"
               }`}
           >
+            <label className="flex items-center justify-between text-base font-medium">
+              <span>Language</span>
+              <select
+                aria-label="Language"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value === 'hi' ? 'hi' : 'en')}
+                className="rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-white"
+              >
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </label>
             <button
               onClick={() => scrollToSection(featuresRef)}
               className={`text-lg font-medium transition-colors text-left ${isDayMode ? "text-slate-800 hover:text-amber-600" : "text-slate-200 hover:text-amber-400"
