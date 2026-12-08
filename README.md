@@ -287,6 +287,13 @@ Ideas where help is especially welcome. Items are grouped by difficulty.
 - [ ] Automated CI (lint, tests, build) via GitHub Actions
 
 ## 🤝 Contributing
+## 🤝 Contributing
+
+[📖 Read the Contributing Guidelines](CONTRIBUTING.md)
+
+[📜 Code of Conduct](CODE_OF_CONDUCT.md)
+
+
 
 Contributions of all kinds are welcome — code, bug reports, documentation, translations, data improvements and ideas.
 
