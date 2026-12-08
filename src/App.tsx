@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef, RefObject } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect, RefObject } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 // @ts-ignore
 import logoImg from './assets/images/logo.png';
+import gsap from "gsap";
+import { flushSync } from "react-dom";
 
 import {
   Sun,
@@ -50,11 +52,69 @@ interface FeatureItem {
 }
 
 export default function App() {
+
+
   // Mobile menu state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Theme state: Day vs Night mode
   const [isDayMode, setIsDayMode] = useState(false);
+
+const transitionRef = useRef<HTMLDivElement | null>(null);
+const isAnimating = useRef(false);
+
+  //added GSAP animation for theme toggle
+
+const toggleTheme = () => {
+  if (isAnimating.current || !transitionRef.current) return;
+
+  isAnimating.current = true;
+
+  const overlay = transitionRef.current;
+  const nextMode = !isDayMode;
+
+  gsap.set(overlay, {
+  backgroundColor: nextMode ? "#F9C46C" : "#030c29",
+});
+  gsap.killTweensOf(overlay);
+
+  gsap.set(overlay, {
+    xPercent: 100,
+    autoAlpha: 1,
+  });
+
+  gsap.timeline({
+    onComplete: () => {
+      gsap.set(overlay, {
+        xPercent: 100,
+        autoAlpha: 0,
+      });
+
+      isAnimating.current = false;
+    },
+  })
+    // Orange enters from the right
+    .to(overlay, {
+      xPercent: 0,
+      duration: 0.6,
+      ease: "power2.inOut",
+    })
+
+    // Force React to update while orange covers the screen
+    .call(() => {
+      flushSync(() => {
+        setIsDayMode(nextMode);
+      });
+    })
+
+    // Orange exits completely to the left
+    .to(overlay, {
+      xPercent: -100,
+      duration: 0.6,
+      ease: "power2.inOut",
+    });
+};
+
 
   // Interactive states
   const [activeTab, setActiveTab] = useState<'summer' | 'winter' | 'spring' | 'autumn'>('summer');
@@ -212,8 +272,23 @@ export default function App() {
   const calcResults = calculateSystem();
 
   return (
+    
+    
     <div className="relative w-full min-h-screen bg-[#060913] text-white overflow-x-hidden">
 
+
+
+{/* GSAP Theme Transition Layer */}
+<div
+  ref={transitionRef}
+  className="fixed inset-0 z-[90] pointer-events-none"
+  style={{
+    backgroundColor: "#F9C46C",
+    visibility: "hidden",
+    willChange: "transform",
+    
+  }}
+/>
       {/* Dynamic Background Image & Overlay */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         {/* Night Background Image (Back Layer) */}
@@ -335,17 +410,17 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between relative">
 
           {/* Logo & Brand Wordmark */}
-          <div className="flex items-center space-x-3 cursor-pointer group z-10" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.25)] group-hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] group-hover:scale-105 transition-all overflow-hidden p-0.5">
+          <div className="flex items-center  space-x-3 cursor-pointer group z-10" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.25)] group-hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] group-hover:scale-105 transition-all overflow-hidden p-0.5">
               <img src={logoImg} alt="SolarPole logo" className="w-full h-full object-contain rounded-lg" referrerPolicy="no-referrer" />
             </div>
-            <span className={`text-xl font-bold tracking-tight font-sans transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"}`}>
+            <span className={`text-xl font-bold tracking-tight  transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"}`}>
               Solar<span className="text-transparent bg-clip-text bg-linear-to-r from-amber-500 to-yellow-400">Pole</span>
             </span>
           </div>
 
           {/* Desktop Navigation Links - Centered */}
-          <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center space-x-8 text-sm tracking-wide font-medium z-10">
+          <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center space-x-12 text-sm tracking-wide font-medium z-10">
             <button
               onClick={() => scrollToSection(featuresRef)}
               className={`cursor-pointer transition-colors ${isDayMode ? "text-slate-700 hover:text-amber-600" : "text-slate-300 hover:text-amber-400"
@@ -402,19 +477,21 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Floating 3D Glassmorphic Toggle at the bottom center (inside the bottom blur position) */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center pointer-events-none">
+      {/* Floating 3D Glassmorphic Toggle at the right center (inside the bottom blur position) */}
+      <div className="fixed right-6 top-1/2 -translate-y-1/2 z-50 flex items-center justify-center pointer-events-none">
         <div className="pointer-events-auto">
           <button
-            onClick={() => setIsDayMode(!isDayMode)}
-            className={`glass-toggle-track shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:scale-105 active:scale-95 ${isDayMode ? "glass-toggle-track-day" : "glass-toggle-track-night"
+onClick={toggleTheme}
+className={`glass-toggle-track rotate-90 shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:scale-105 active:scale-95 ${isDayMode ? "glass-toggle-track-day" : "glass-toggle-track-night"
               }`}
             aria-label="Toggle day and night mode"
           >
+            
             {/* Text label slot inside track */}
             <span className={`glass-toggle-label ${isDayMode ? "glass-toggle-label-day" : "glass-toggle-label-night"
               }`}>
-              {isDayMode ? "Light" : "Dark"}
+                {/* //removed light and dark from here as it was looking bad */}
+              {isDayMode ? "" : ""}
             </span>
 
             {/* Glass Bead Knob */}
@@ -515,14 +592,14 @@ export default function App() {
           transition={{ duration: 0.7, delay: 0.1 }}
           className="font-normal leading-[0.95] text-slate-100 text-[2.5rem] sm:text-5xl md:text-6xl lg:text-[5rem] xl:text-[5.5rem] max-w-5xl"
           style={{
-            fontFamily: '"Neue Haas Grotesk Display Pro 55 Roman", "Neue Haas Grotesk Text Pro", "Helvetica Neue", Helvetica, Arial, sans-serif',
+            fontFamily: '"Machina", "Neue Haas Grotesk Text Pro", "Helvetica Neue", Helvetica, Arial, sans-serif',
             letterSpacing: '-0.035em'
           }}
         >
           Close the rift{' '}
-          <span className="text-transparent bg-clip-text bg-linear-to-r from-amber-400 via-amber-300 to-yellow-200">
-            linking
-            <br className="hidden sm:block" /> signals and action
+          <span className="text-transparent font-family: 'Machina' bg-clip-text bg-linear-to-r from-amber-400 via-amber-300 to-yellow-200">
+            Linking
+            <br className="hidden sm:block" /> signals and Action
           </span>
         </motion.h1>
 
