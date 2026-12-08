@@ -82,7 +82,7 @@ class ProxyRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self.wfile.write(error_data.encode())
                     return
 
-                # Validate bbox format
+                # Validate bbox format, India bounds, and max size (matching api/overpass.py)
                 if not BBOX_PATTERN.match(bbox):
                     self.send_response(400)
                     self.send_header('Content-Type', 'application/json')
@@ -91,31 +91,90 @@ class ProxyRequestHandler(http.server.SimpleHTTPRequestHandler):
                         'error': 'Invalid bbox format. Expected: south_lat,west_lon,north_lat,east_lon'
                     }).encode())
                     return
-                
+
+                south, west, north, east = (float(x) for x in bbox.split(','))
+                if south >= north or west >= east:
+                    self.send_response(400)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        'error': 'Invalid bbox coordinates: south must be < north and west must be < east'
+                    }).encode())
+                    return
+
+                if not (6.0 <= south and north <= 37.0 and 68.0 <= west and east <= 97.0):
+                    self.send_response(400)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        'error': 'bbox must be within the India region (lat 6-37, lon 68-97)'
+                    }).encode())
+                    return
+
+                if (north - south) > 0.05 or (east - west) > 0.05:
+                    self.send_response(400)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        'error': 'bbox too large; max side is 0.05 degrees (~5.5km)'
+                    }).encode())
+                    return
+
+                normalized_bbox = f"{south},{west},{north},{east}"
                 overpass_query = f"""
                 [out:json][timeout:25];
                 (
-                    way["building"]({bbox});
-                    relation["building"]({bbox});
+                    way["building"]({normalized_bbox});
+                    relation["building"]({normalized_bbox});
                 );
                 out geom;
                 """
                 
-                logger.info("Overpass request: bbox=%s", bbox)
+                logger.info("Overpass request: bbox=%s", normalized_bbox)
                 
-                overpass_url = "https://overpass-api.de/api/interpreter"
-                data = overpass_query.encode()
-                
-                req = urllib.request.Request(overpass_url, data=data, method='POST')
-                req.add_header('User-Agent', 'Mozilla/5.0')
-                req.add_header('Content-Type', 'application/x-www-form-urlencoded')
-                
-                with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as response:
-                    result = response.read()
-                
-                logger.info("Overpass response: %d bytes", len(result))
+                overpass_mirrors = [
+                    "https://overpass-api.de/api/interpreter",
+                    "https://overpass.private.coffee/api/interpreter",
+                    "https://overpass.kumi.systems/api/interpreter",
+                    "https://overpass.openstreetmap.ru/api/interpreter",
+                ]
+                data = urllib.parse.urlencode({'data': overpass_query}).encode()
+                result = None
+                last_err = None
+
+                for overpass_url in overpass_mirrors:
+                    try:
+                        req = urllib.request.Request(overpass_url, data=data, method='POST')
+                        req.add_header('User-Agent', 'SolarVision/1.0')
+                        req.add_header('Accept', 'application/json')
+                        req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+
+                        with urllib.request.urlopen(req, timeout=10) as response:
+                            candidate = response.read()
+                        parsed = json.loads(candidate.decode('utf-8'))
+                        if 'elements' not in parsed and 'remark' in parsed:
+                            raise ValueError(parsed['remark'])
+                        result = candidate
+                        logger.info("Overpass response from %s: %d bytes", overpass_url, len(result))
+                        break
+                    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as mirror_err:
+                        logger.warning("Overpass mirror failed (%s): %s", overpass_url, mirror_err)
+                        last_err = mirror_err
+                        continue
+
+                if result is None:
+                    self.send_response(502)
+                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Access-Control-Allow-Origin', '*')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        'error': 'Building data service temporarily unavailable. Please try again.'
+                    }).encode())
+                    return
+
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(result)
                 
