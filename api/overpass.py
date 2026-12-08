@@ -15,6 +15,7 @@ OVERPASS_QL_TIMEOUT = 25  # must stay below REQUEST_TIMEOUT
 # Public Overpass mirrors, tried in order until one succeeds
 OVERPASS_MIRRORS = [
     "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.openstreetmap.ru/api/interpreter",
 ]
@@ -105,17 +106,23 @@ class handler(BaseHTTPRequestHandler):
             );
             out geom;
             """
-            data = overpass_query.encode()
+            data = urllib.parse.urlencode({'data': overpass_query}).encode()
 
             last_error = None
             for mirror_url in OVERPASS_MIRRORS:
                 try:
                     req = urllib.request.Request(mirror_url, data=data, method='POST')
-                    req.add_header('User-Agent', 'Mozilla/5.0 (compatible; SolarVision/1.0)')
+                    req.add_header('User-Agent', 'SolarVision/1.0')
+                    req.add_header('Accept', 'application/json')
                     req.add_header('Content-Type', 'application/x-www-form-urlencoded')
 
-                    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as response:
+                    with urllib.request.urlopen(req, timeout=10) as response:
                         result = response.read()
+
+                    # Ensure mirror returned valid JSON rather than an HTML/XML error page
+                    parsed = json.loads(result.decode('utf-8'))
+                    if 'elements' not in parsed and 'remark' in parsed:
+                        raise ValueError(parsed['remark'])
 
                     logger.info("Overpass response from %s: %d bytes", mirror_url, len(result))
 
@@ -126,7 +133,7 @@ class handler(BaseHTTPRequestHandler):
                     self.wfile.write(result)
                     return
 
-                except (urllib.error.HTTPError, urllib.error.URLError) as e:
+                except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as e:
                     logger.warning("Overpass mirror failed (%s): %s", mirror_url, e)
                     last_error = e
                     continue

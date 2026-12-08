@@ -6830,6 +6830,22 @@
         // SMART BUILDING DETECTION (Combined AI + OSM)
         // ============================================
 
+        function extractBuildingGeometry(el) {
+            if (el.type === "way" && Array.isArray(el.geometry) && el.geometry.length >= 3) {
+                return el.geometry;
+            }
+            if (el.type === "relation" && Array.isArray(el.members)) {
+                const outerMember = el.members.find(
+                    (m) =>
+                        (m.role === "outer" || !m.role) &&
+                        Array.isArray(m.geometry) &&
+                        m.geometry.length >= 3,
+                );
+                if (outerMember) return outerMember.geometry;
+            }
+            return null;
+        }
+
         async function smartBuildingDetect() {
             try {
                 showLoading("🧠 Smart detection: Checking buildings...");
@@ -6838,25 +6854,85 @@
                 clearBuildingMarkers();
                 detectedBuildings = [];
 
-                const bounds = map.getBounds();
+                const INDIA_BOUNDS = {
+                    south: 6.0,
+                    west: 68.0,
+                    north: 37.0,
+                    east: 97.0,
+                };
+                const MAX_BBOX_SIDE_DEG = 0.05;
+                const SAFE_CLAMP_DEG = 0.045;
 
-                // Check if we're in India
+                const bounds = map.getBounds();
+                const center = map.getCenter();
+                const zoom = typeof map.getZoom === "function" ? map.getZoom() : 17;
+
+                // Check if map center is inside India bounds (matching api/overpass.py)
                 if (
-                    bounds.getSouth() < 6.5 ||
-                    bounds.getNorth() > 35.5 ||
-                    bounds.getWest() < 68.0 ||
-                    bounds.getEast() > 97.5
+                    center.lat < INDIA_BOUNDS.south ||
+                    center.lat > INDIA_BOUNDS.north ||
+                    center.lng < INDIA_BOUNDS.west ||
+                    center.lng > INDIA_BOUNDS.east
                 ) {
                     hideLoading();
-                    showStatus("Only India locations are supported", "warning");
+                    showStatus(
+                        "📍 Only India locations (lat 6–37°N, lon 68–97°E) are supported.",
+                        "warning",
+                    );
                     return;
                 }
 
-                const bbox = `${bounds.getSouth()},${bounds.getWest()},${bounds.getNorth()},${bounds.getEast()}`;
+                let south = bounds.getSouth();
+                let west = bounds.getWest();
+                let north = bounds.getNorth();
+                let east = bounds.getEast();
 
-                // Add timeout to fetch request
+                const latSpan = north - south;
+                const lonSpan = east - west;
+
+                // Reject very zoomed-out views up front with actionable feedback
+                if (zoom < 15 || latSpan > 0.15 || lonSpan > 0.15) {
+                    hideLoading();
+                    showStatus(
+                        "🔍 Area is too large. Please zoom in closer (zoom 15+) to detect buildings.",
+                        "warning",
+                    );
+                    return;
+                }
+
+                // Clamp slightly oversized viewports (e.g. wide screens at zoom 15-16)
+                // around map center so the 0.05° proxy cap is respected.
+                if (latSpan > MAX_BBOX_SIDE_DEG) {
+                    const halfLat = SAFE_CLAMP_DEG / 2;
+                    south = center.lat - halfLat;
+                    north = center.lat + halfLat;
+                }
+                if (lonSpan > MAX_BBOX_SIDE_DEG) {
+                    const halfLon = SAFE_CLAMP_DEG / 2;
+                    west = center.lng - halfLon;
+                    east = center.lng + halfLon;
+                }
+
+                // Clamp within India bounds so edge-of-border views don't trigger 400
+                south = Math.max(south, INDIA_BOUNDS.south);
+                north = Math.min(north, INDIA_BOUNDS.north);
+                west = Math.max(west, INDIA_BOUNDS.west);
+                east = Math.min(east, INDIA_BOUNDS.east);
+
+                if (south >= north || west >= east) {
+                    hideLoading();
+                    showStatus(
+                        "📍 Only India locations (lat 6–37°N, lon 68–97°E) are supported.",
+                        "warning",
+                    );
+                    return;
+                }
+
+                const bbox = `${south.toFixed(6)},${west.toFixed(6)},${north.toFixed(6)},${east.toFixed(6)}`;
+
+                // Match server REQUEST_TIMEOUT (28s) + buffer so mirror fallback can complete
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 15000);
+                const timeoutId = setTimeout(() => controller.abort(), 30000);
 
                 let response;
                 try {
@@ -6869,7 +6945,7 @@
                     if (fetchError.name === "AbortError") {
                         hideLoading();
                         showStatus(
-                            "⏱️ Request timed out. Try zooming in closer.",
+                            "⏱️ Building detection timed out. Please try again or zoom in closer.",
                             "warning",
                         );
                         return;
@@ -6877,38 +6953,113 @@
                     throw fetchError;
                 }
 
-                const data = await response.json();
+                const rawText = await response.text();
+                let data = null;
+                try {
+                    data = rawText ? JSON.parse(rawText) : null;
+                } catch {
+                    data = null;
+                }
 
-                if (data.error) {
-                    if (data.error.includes("504") || data.error.includes("timeout")) {
-                        hideLoading();
+                if (!response.ok || (data && data.error)) {
+                    hideLoading();
+                    const errMsg = (data && data.error) || "";
+                    const lowerErr = errMsg.toLowerCase();
+
+                    if (response.status === 404 || !data) {
                         showStatus(
-                            "Server busy. Please try again or zoom in closer.",
+                            "⚠️ Building detection API unavailable. Run the Python server (server_local.py) to enable Overpass proxy.",
+                            "error",
+                        );
+                        return;
+                    }
+                    if (lowerErr.includes("too large")) {
+                        showStatus(
+                            "🔍 Map area is too large. Please zoom in closer to detect buildings.",
                             "warning",
                         );
                         return;
                     }
-                    throw new Error(data.error);
+                    if (lowerErr.includes("india")) {
+                        showStatus(
+                            "📍 Only India locations (lat 6–37°N, lon 68–97°E) are supported.",
+                            "warning",
+                        );
+                        return;
+                    }
+                    if (
+                        response.status === 429 ||
+                        response.status === 502 ||
+                        response.status === 503 ||
+                        response.status === 504 ||
+                        lowerErr.includes("timeout") ||
+                        lowerErr.includes("unavailable") ||
+                        lowerErr.includes("busy")
+                    ) {
+                        showStatus(
+                            "⏳ Building data service is busy. Please try again in a moment or zoom in closer.",
+                            "warning",
+                        );
+                        return;
+                    }
+
+                    showStatus(
+                        `❌ ${errMsg || `Building detection failed (HTTP ${response.status}).`}`,
+                        "error",
+                    );
+                    return;
                 }
 
                 if (!data.elements || data.elements.length === 0) {
                     hideLoading();
                     showStatus(
-                        "📍 No buildings found. Try zooming in closer or a different area.",
+                        "📍 No buildings found in this view. Try zooming in closer or panning to a residential/urban area.",
                         "warning",
                     );
                     return;
                 }
 
-                // Filter valid buildings with geometry
-                const buildings = data.elements.filter(
-                    (el) =>
-                        (el.type === "way" || el.type === "relation") &&
-                        el.geometry &&
-                        el.geometry.length >= 3,
-                );
+                // Parse valid buildings with safe polygon conversion
+                const parsedBuildings = [];
+                for (const el of data.elements) {
+                    const geom = extractBuildingGeometry(el);
+                    if (!geom) continue;
+                    try {
+                        const coords = geom.map((c) => [c.lon, c.lat]);
+                        if (
+                            coords[0][0] !== coords[coords.length - 1][0] ||
+                            coords[0][1] !== coords[coords.length - 1][1]
+                        ) {
+                            coords.push(coords[0]);
+                        }
+                        if (coords.length < 4) continue;
+                        const polygon = turf.polygon([coords]);
+                        const area = turf.area(polygon);
+                        if (!Number.isFinite(area) || area <= 0) continue;
+                        const centroid = turf.centroid(polygon);
 
-                if (buildings.length === 0) {
+                        const tags = el.tags || {};
+                        const buildingType = tags.building || "unknown";
+                        const name = tags.name || tags["addr:street"] || "";
+
+                        parsedBuildings.push({
+                            id: parsedBuildings.length + 1,
+                            element: el,
+                            coords: geom.map((c) => [c.lat, c.lon]),
+                            area: area,
+                            centroid: [
+                                centroid.geometry.coordinates[1],
+                                centroid.geometry.coordinates[0],
+                            ],
+                            type: buildingType,
+                            name: name,
+                        });
+                    } catch {
+                        // Skip malformed building geometry without aborting other results
+                    }
+                }
+
+                if (parsedBuildings.length === 0) {
                     hideLoading();
                     showStatus(
                         "📍 No valid building outlines found. Try a different area.",
@@ -6917,39 +7068,9 @@
                     return;
                 }
 
-                // Store buildings with calculated areas
-                detectedBuildings = buildings
-                    .map((building, index) => {
-                        const coords = building.geometry.map((c) => [c.lon, c.lat]);
-                        if (
-                            coords[0][0] !== coords[coords.length - 1][0] ||
-                            coords[0][1] !== coords[coords.length - 1][1]
-                        ) {
-                            coords.push(coords[0]);
-                        }
-                        const polygon = turf.polygon([coords]);
-                        const area = turf.area(polygon);
-                        const centroid = turf.centroid(polygon);
-
-                        // Get building info
-                        const tags = building.tags || {};
-                        const buildingType = tags.building || "unknown";
-                        const name = tags.name || tags["addr:street"] || "";
-
-                        return {
-                            id: index + 1,
-                            element: building,
-                            coords: building.geometry.map((c) => [c.lat, c.lon]),
-                            area: area,
-                            centroid: [
-                                centroid.geometry.coordinates[1],
-                                centroid.geometry.coordinates[0],
-                            ],
-                            type: buildingType,
-                            name: name,
-                        };
-                    })
-                    .sort((a, b) => b.area - a.area); // Sort by area (largest first)
+                detectedBuildings = parsedBuildings
+                    .sort((a, b) => b.area - a.area)
+                    .map((b, idx) => ({ ...b, id: idx + 1 }));
 
                 hideLoading();
 
@@ -6967,7 +7088,7 @@
             } catch (error) {
                 hideLoading();
                 showStatus(
-                    `❌ Building detection failed. Please try zooming in or drawing manually.`,
+                    `❌ Building detection failed: ${error?.message || "Please try zooming in or drawing manually."}`,
                     "error",
                 );
             }
