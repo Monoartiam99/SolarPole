@@ -4834,7 +4834,7 @@
                     <div class="input-group">
                         <div class="input-wrapper">
                             <i class="fas fa-search input-icon"></i>
-                            <input type="text" id="addressInput" placeholder="Search address in India..."
+                            <input type="text" id="addressInput" aria-label="Search for an address in India" placeholder="Search address in India..."
                                 oninput="handleLocationInput()"
                                 onkeypress="if (event.key === 'Enter') searchLocation();" />
                             <div id="suggestions"></div>
@@ -4874,11 +4874,32 @@
                     </div>
 
                     <div class="area-display" id="areaDisplayContainer">
-                        <div class="area-value" id="areaDisplay">0 m²</div>
-                        <div class="area-unit" id="areaDisplayFt">0 ft²</div>
-                    </div>
+    <div class="area-value" id="areaDisplay">0 m²</div>
+    <div class="area-unit" id="areaDisplayFt">0 ft²</div>
+</div>
 
-                    <div class="btn-group">
+<div class="form-group" style="margin-top: 12px;">
+    <label for="manualRoofArea">Or enter roof area manually (m²)</label>
+    <input
+        type="number"
+        id="manualRoofArea"
+        min="10"
+        max="100000"
+        step="1"
+        inputmode="decimal"
+        aria-describedby="manualRoofAreaHelp"
+        placeholder="Enter roof area in square metres"
+        style="width: 100%;"
+    />
+    <small id="manualRoofAreaHelp">
+        Estimated panel capacity; map drawing provides more accurate roof fitting.
+    </small>
+    <button type="button" onclick="applyManualRoofArea()" style="margin-top: 8px;">
+        Use entered roof area
+    </button>
+</div>
+
+<div class="btn-group">
                         <button class="btn btn-success" onclick="smartBuildingDetect()">
                             <i class="fas fa-brain"></i>
                             Smart Building Detect
@@ -4913,7 +4934,7 @@
                                 <span class="slider-label">Number of Panels</span>
                                 <span class="slider-value" id="panelSliderValue">35</span>
                             </div>
-                            <input type="range" id="panelSlider" min="1" max="100" value="35"
+                            <input type="range" id="panelSlider" aria-label="Number of solar panels" aria-valuetext="35 panels" min="1" max="100" value="35"
                                 oninput="updatePanelCount(this.value)" />
                             <div style="
                     display: flex;
@@ -5032,30 +5053,23 @@
 
                     <!-- Results Section with Tabs -->
                     <div id="resultsSection" style="margin-top: 24px; display: none">
-                        <div class="results-tabs">
-                            <button class="results-tab active" onclick="switchResultsTab('summary')">
+                        <div class="results-tabs" role="tablist" aria-label="Solar calculation results">
+                            <button type="button" id="results-tab-button-summary" class="results-tab active" role="tab" aria-selected="true" aria-controls="results-tab-summary" tabindex="0" onclick="switchResultsTab('summary', this)">
                                 <i class="fas fa-chart-line"></i>
                                 <span>Quick Summary</span>
                             </button>
-                            <button class="results-tab" onclick="switchResultsTab('weather')">
+                            <button type="button" id="results-tab-button-weather" class="results-tab" role="tab" aria-selected="false" aria-controls="results-tab-weather" tabindex="-1" onclick="switchResultsTab('weather', this)">
                                 <i class="fas fa-cloud-sun"></i>
                                 <span>Weather</span>
                             </button>
-                            <button class="results-tab" onclick="switchMainTab('chatbot')" style="
-                    background: linear-gradient(
-                      135deg,
-                      rgba(250, 204, 21, 0.15),
-                      rgba(250, 204, 21, 0.05)
-                    );
-                    border: 1px solid rgba(250, 204, 21, 0.3);
-                  ">
-                                <i class="fas fa-robot"></i>
-                                <span>AI Chat</span>
-                            </button>
                         </div>
 
-                        <!-- Quick Summary Tab -->
-                        <div id="results-tab-summary" class="results-tab-content active">
+                        <button type="button" class="results-chat-action" aria-label="Open AI chat" onclick="switchMainTab('chatbot')">
+    <i class="fas fa-robot" aria-hidden="true"></i>
+    <span>AI Chat</span>
+</button>
+<!-- Quick Summary Tab -->
+                        <div id="results-tab-summary" class="results-tab-content active" role="tabpanel" aria-labelledby="results-tab-button-summary" tabindex="0">
                             <div class="quick-summary">
                                 <div class="quick-summary-grid">
                                     <div class="quick-stat">
@@ -5085,7 +5099,7 @@
                         </div>
 
                         <!-- Weather Tab -->
-                        <div id="results-tab-weather" class="results-tab-content">
+                        <div id="results-tab-weather" class="results-tab-content" role="tabpanel" aria-labelledby="results-tab-button-weather" tabindex="0" hidden>
                             <div id="weatherCard" class="weather-card">
                                 <div class="weather-header">
                                     <span class="weather-icon">🌤️</span>
@@ -5396,7 +5410,7 @@
                 <div class="content-section" style="padding-top: 16px">
                     <!-- Chatbot Interface -->
                     <div class="chatbot-container">
-                        <div class="chatbot-messages" id="chatbotMessages">
+                        <div class="chatbot-messages" id="chatbotMessages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Solar assistant conversation">
                             <div class="chatbot-message bot">
                                 <div class="chatbot-avatar" style="background: transparent; border: none; padding: 0">
                                     <img src="assets/images/logo.png" alt="AI"
@@ -5440,10 +5454,10 @@
                             </div>
                         </div>
                         <div class="chatbot-input-container">
-                            <input type="text" id="chatbotInput" class="chatbot-input"
+                            <input type="text" id="chatbotInput" class="chatbot-input" aria-label="Message to SolarPole AI"
                                 placeholder="Ask about your results, ROI optimization, or India solar guidelines..."
                                 onkeypress="if (event.key === 'Enter') sendChatMessage();" />
-                            <button class="chatbot-send-btn" onclick="sendChatMessage()">
+                            <button type="button" class="chatbot-send-btn" aria-label="Send message to SolarPole AI" onclick="sendChatMessage()">
                                 <i class="fas fa-paper-plane"></i>
                             </button>
                         </div>
@@ -6066,6 +6080,8 @@
                 solarPanelsLayer.clearLayers();
                 clearBuildingMarkers();
                 roofArea = 0;
+            const manualInput = document.getElementById("manualRoofArea");
+            if (manualInput) manualInput.value = "";
                 roofPoints = [];
                 drawnLayer = null;
                 currentPanelCount = 0;
@@ -6252,6 +6268,42 @@
             if (calcBtn) calcBtn.classList.add("pulse-ready");
         }
 
+        function applyManualRoofArea() {
+            const input = document.getElementById("manualRoofArea");
+            const area = Number(input.value);
+
+            if (!Number.isFinite(area) || area < 10 || area > 100000) {
+                showStatus("Enter a roof area between 10 and 100,000 m².", "error");
+                input.focus();
+                return;
+            }
+
+            drawnItems.clearLayers();
+            solarPanelsLayer.clearLayers();
+            drawnLayer = null;
+            roofPoints = [];
+            multiBuildings = [];
+
+            roofArea = area;
+            maxPanelsForRoof = Math.max(1, Math.floor(area / 2));
+            currentPanelCount = maxPanelsForRoof;
+            actualPanelsFit = currentPanelCount;
+
+            const slider = document.getElementById("panelSlider");
+            slider.max = maxPanelsForRoof;
+            slider.value = currentPanelCount;
+
+            document.getElementById("maxPanelText").textContent =
+                `Estimated max: ${maxPanelsForRoof}`;
+
+            document.getElementById("panelControlSection").style.display = "block";
+            document.getElementById("areaDisplayContainer").classList.add("has-data");
+
+            updatePanelCount(currentPanelCount);
+            updateAreaDisplay();
+
+            showStatus("Manual roof area applied. Panel capacity is an estimate.", "success");
+        }
         function calculateActualMaxPanels() {
             if (!roofPoints || roofPoints.length < 3) return 0;
 
@@ -6776,6 +6828,8 @@
             clearBuildingMarkers();
             // Reset state
             roofArea = 0;
+            const manualInput = document.getElementById("manualRoofArea");
+            if (manualInput) manualInput.value = "";
             roofPoints = [];
             panelCount = 0;
             currentPanelCount = 0;
@@ -7869,22 +7923,68 @@
             }
         }
 
-        function switchResultsTab(tabName) {
-            // Remove active class from all tabs and content
-            document
-                .querySelectorAll(".results-tab")
-                .forEach((tab) => tab.classList.remove("active"));
-            document
-                .querySelectorAll(".results-tab-content")
-                .forEach((content) => content.classList.remove("active"));
+        function switchResultsTab(tabName, selectedButton) {
+            const tabs = Array.from(
+                document.querySelectorAll(".results-tabs [role='tab']")
+            );
 
-            // Add active class to selected tab and content
-            event.target.closest(".results-tab").classList.add("active");
-            const contentId = "results-tab-" + tabName;
-            const content = document.getElementById(contentId);
-            if (content) content.classList.add("active");
+            const button = selectedButton ||
+                document.getElementById("results-tab-button-" + tabName);
+
+            if (!button || !tabs.includes(button)) return;
+
+            tabs.forEach((tab) => {
+                const selected = tab === button;
+                tab.classList.toggle("active", selected);
+                tab.setAttribute("aria-selected", String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+            });
+
+            document.querySelectorAll(".results-tab-content").forEach((panel) => {
+                const selected = panel.id === "results-tab-" + tabName;
+                panel.classList.toggle("active", selected);
+                panel.hidden = !selected;
+            });
         }
 
+        document.querySelectorAll(".results-tabs [role='tab']").forEach((tab) => {
+            tab.addEventListener("keydown", (event) => {
+                const tabs = Array.from(
+                    document.querySelectorAll(".results-tabs [role='tab']")
+                );
+
+                const index = tabs.indexOf(tab);
+                let nextIndex = index;
+
+                switch (event.key) {
+                    case "ArrowRight":
+                        nextIndex = (index + 1) % tabs.length;
+                        break;
+                    case "ArrowLeft":
+                        nextIndex = (index - 1 + tabs.length) % tabs.length;
+                        break;
+                    case "Home":
+                        nextIndex = 0;
+                        break;
+                    case "End":
+                        nextIndex = tabs.length - 1;
+                        break;
+                    default:
+                        return;
+                }
+
+                event.preventDefault();
+
+                const nextTab = tabs[nextIndex];
+                const nextTabName = nextTab.id.replace(
+                    "results-tab-button-",
+                    ""
+                );
+
+                switchResultsTab(nextTabName, nextTab);
+                nextTab.focus();
+            });
+        });
         // NASA POWER Data Functions
         async function loadNasaPowerData() {
             if (nasaPowerAllSkyData && nasaPowerClearSkyData) return;
@@ -8494,9 +8594,7 @@
 
                 // Advanced tilt optimization for India (Delhi ~28.6°N latitude)
                 const optimalTilt = 28;
-                const userTilt =
-                    parseFloat(document.getElementById("panelTilt")?.value) ||
-                    optimalTilt;
+                const userTilt = Number.isFinite(currentTilt) ? currentTilt : optimalTilt;
                 const tiltDeviation = Math.abs(userTilt - optimalTilt);
                 const tiltLoss = tiltDeviation * 0.004; // 0.4% per degree (more accurate)
                 const tiltDerating = Math.max(0.87, 1 - tiltLoss);
