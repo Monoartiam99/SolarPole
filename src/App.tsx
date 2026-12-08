@@ -219,13 +219,13 @@ export default function App() {
         {/* Night Background Image (Back Layer) */}
 
         {/* // change */}
-         {/* <img 
+         {/* <img
         src ="assets/images/solar-night.png"
-          //src="https://gen.krea.ai/images/5f356600-153c-4611-b781-83a702d89a98.png" 
-          alt="Solar house at night background" 
+          //src="https://gen.krea.ai/images/5f356600-153c-4611-b781-83a702d89a98.png"
+          alt="Solar house at night background"
           className={`absolute inset-0 w-full h-full object-cover bg-front ${
             isDayMode ? "pull-down z-0" : "opacity-100 scale-100 z-10"
-          }`} 
+          }`}
           referrerPolicy="no-referrer"
         />  */}
         {/* <img
@@ -244,13 +244,13 @@ export default function App() {
         /> */}
         {/* //change */}
         {/* Day Background Image (Front Layer) */}
-         {/* <img 
-          //src="https://i.pinimg.com/736x/ea/cc/30/eacc30a4c64e03c37177f8fcae5696b5.jpg" 
+         {/* <img
+          //src="https://i.pinimg.com/736x/ea/cc/30/eacc30a4c64e03c37177f8fcae5696b5.jpg"
           src="assets/images/solar-day.png"
-          alt="Solar house in daylight background" 
+          alt="Solar house in daylight background"
           className={`absolute inset-0 w-full h-full object-cover bg-front ${
             isDayMode ? "opacity-100 scale-100 z-10" : "pull-down z-0"
-          }`} 
+          }`}
           referrerPolicy="no-referrer"
         />  */}
         {/* <img
@@ -810,12 +810,15 @@ export default function App() {
             <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/5 rounded-full blur-[90px]" />
 
             {/* Season selection tab bar */}
-            <div className={`flex flex-wrap justify-center sm:justify-start gap-2 mb-8 pb-6 border-b transition-colors duration-300 ${isDayMode ? "border-slate-200/80" : "border-slate-850"
+            <div role="group" aria-label="Select season for solar analytics" className={`flex flex-wrap justify-center sm:justify-start gap-2 mb-8 pb-6 border-b transition-colors duration-300 ${isDayMode ? "border-slate-200/80" : "border-slate-850"
               }`}>
               {(['summer', 'winter', 'spring', 'autumn'] as const).map((season) => (
                 <button
+                  type="button"
                   key={season}
+                  type="button"
                   onClick={() => setActiveTab(season)}
+                  aria-pressed={activeTab === season}
                   className={`px-5 py-2 rounded-lg font-mono text-xs font-semibold tracking-wider uppercase transition-all duration-200 cursor-pointer ${isDayMode
                     ? (activeTab === season
                       ? 'bg-amber-500/20 text-amber-700 border border-amber-500/40 shadow-sm'
@@ -838,14 +841,14 @@ export default function App() {
                 <div className="h-64 sm:h-80 w-full relative">
 
                   {/* Grid Lines background */}
-                  <div className="absolute inset-0 flex flex-col justify-between pointer-events-none z-0">
+                  <div aria-hidden="true" className="absolute inset-0 flex flex-col justify-between pointer-events-none z-0">
                     {[1, 2, 3, 4, 5].map((idx) => (
                       <div key={idx} className={`w-full border-t transition-colors duration-300 ${isDayMode ? "border-slate-200" : "border-slate-850/60"}`} />
                     ))}
                   </div>
 
                   {/* SVG glowing graph rendering */}
-                  <svg className="w-full h-full absolute inset-0 z-10" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <svg role="img" aria-label={`${activeTab} solar generation chart. Peak power: ${chartData[activeTab].stats.peak}. Daily yield: ${chartData[activeTab].stats.total}. Estimated daily savings: ${chartData[activeTab].stats.savings}.`} className="w-full h-full absolute inset-0 z-10" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#f59e0b" stopOpacity={isDayMode ? "0.25" : "0.45"} />
@@ -855,15 +858,15 @@ export default function App() {
 
                     {/* SVG Area Filled Gradient */}
                     <path
-                      d={`M 0 100 
+                      d={`M 0 100
                           L 5 100
-                          L 10 ${100 - chartData[activeTab].points[0]} 
-                          L 22 ${100 - chartData[activeTab].points[1]} 
-                          L 35 ${100 - chartData[activeTab].points[2]} 
-                          L 50 ${100 - chartData[activeTab].points[3]} 
-                          L 65 ${100 - chartData[activeTab].points[4]} 
-                          L 78 ${100 - chartData[activeTab].points[5]} 
-                          L 88 ${100 - chartData[activeTab].points[6]} 
+                          L 10 ${100 - chartData[activeTab].points[0]}
+                          L 22 ${100 - chartData[activeTab].points[1]}
+                          L 35 ${100 - chartData[activeTab].points[2]}
+                          L 50 ${100 - chartData[activeTab].points[3]}
+                          L 65 ${100 - chartData[activeTab].points[4]}
+                          L 78 ${100 - chartData[activeTab].points[5]}
+                          L 88 ${100 - chartData[activeTab].points[6]}
                           L 95 ${100 - chartData[activeTab].points[7]}
                           L 100 100 Z`}
                       fill="url(#chartGlow)"
@@ -872,13 +875,13 @@ export default function App() {
 
                     {/* SVG Line path */}
                     <path
-                      d={`M 10 ${100 - chartData[activeTab].points[0]} 
-                          L 22 ${100 - chartData[activeTab].points[1]} 
-                          L 35 ${100 - chartData[activeTab].points[2]} 
-                          L 50 ${100 - chartData[activeTab].points[3]} 
-                          L 65 ${100 - chartData[activeTab].points[4]} 
-                          L 78 ${100 - chartData[activeTab].points[5]} 
-                          L 88 ${100 - chartData[activeTab].points[6]} 
+                      d={`M 10 ${100 - chartData[activeTab].points[0]}
+                          L 22 ${100 - chartData[activeTab].points[1]}
+                          L 35 ${100 - chartData[activeTab].points[2]}
+                          L 50 ${100 - chartData[activeTab].points[3]}
+                          L 65 ${100 - chartData[activeTab].points[4]}
+                          L 78 ${100 - chartData[activeTab].points[5]}
+                          L 88 ${100 - chartData[activeTab].points[6]}
                           L 95 ${100 - chartData[activeTab].points[7]}`}
                       fill="none"
                       stroke={isDayMode ? "#d97706" : "#fbbf24"}
@@ -909,6 +912,23 @@ export default function App() {
                       />
                     ))}
                   </svg>
+                  <table className="sr-only">
+                    <caption>{`${activeTab} seasonal solar generation relative data points`}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Data point</th>
+                        <th scope="col">Relative generation index</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {chartData[activeTab].points.map((point, index) => (
+                        <tr key={index}>
+                          <th scope="row">{`Data point ${index + 1}`}</th>
+                          <td>{point}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
 
                   {/* Custom tooltip helper floating near peak point */}
                   <div className="absolute top-[15%] left-[55%] pointer-events-none z-20">
@@ -1100,7 +1120,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setCalculatorOpen(false)}
+
               className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
             />
 
@@ -1126,10 +1146,13 @@ export default function App() {
                 </div>
 
                 <button
+                  type="button"
+                  aria-label="Close solar calculator"
+
                   onClick={() => setCalculatorOpen(false)}
                   className="p-2 rounded-lg bg-slate-850 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
 
@@ -1147,15 +1170,17 @@ export default function App() {
                     {/* Monthly Bill Input */}
                     <div className="space-y-2">
                       <div className="flex justify-between items-center text-xs font-mono">
-                        <span className="text-slate-300">Monthly Electric Bill</span>
+                        <label htmlFor="monthly-bill" className="text-slate-300">Monthly Electric Bill</label>
                         <span className="text-amber-400 font-bold">${monthlyBill}</span>
                       </div>
                       <input
+                        id="monthly-bill"
                         type="range"
                         min="50"
                         max="800"
                         step="10"
                         value={monthlyBill}
+                        aria-valuetext={`${monthlyBill} dollars per month`}
                         onChange={(e) => setMonthlyBill(Number(e.target.value))}
                         className="w-full accent-amber-500 cursor-pointer h-2 bg-slate-900 rounded-lg appearance-none"
                       />
@@ -1168,15 +1193,16 @@ export default function App() {
                     {/* Sunlight exposure slider */}
                     <div className="space-y-2">
                       <div className="flex justify-between items-center text-xs font-mono">
-                        <span className="text-slate-300">Peak Sun Exposure</span>
+                        <label htmlFor="sunlight-hours" className="text-slate-300">Peak Sun Exposure</label>
                         <span className="text-amber-400 font-bold">{sunlightHours} Hrs/day</span>
                       </div>
-                      <input
+                      <input id="sunlight-hours"
                         type="range"
                         min="2.5"
                         max="8"
                         step="0.1"
                         value={sunlightHours}
+                        aria-valuetext={`${sunlightHours} hours per day`}
                         onChange={(e) => setSunlightHours(Number(e.target.value))}
                         className="w-full accent-amber-500 cursor-pointer h-2 bg-slate-900 rounded-lg appearance-none"
                       />
@@ -1189,17 +1215,36 @@ export default function App() {
                     {/* Available Roof Space */}
                     <div className="space-y-2">
                       <div className="flex justify-between items-center text-xs font-mono">
-                        <span className="text-slate-300">Available Roof Space</span>
+                        <label htmlFor="roof-space" className="text-slate-300">Available Roof Space</label>
                         <span className="text-amber-400 font-bold">{roofArea} Sq. Ft.</span>
                       </div>
-                      <input
+                      <input id="roof-space"
                         type="range"
                         min="100"
                         max="2000"
                         step="50"
                         value={roofArea}
+                        aria-valuetext={`${roofArea} square feet`}
                         onChange={(e) => setRoofArea(Number(e.target.value))}
                         className="w-full accent-amber-500 cursor-pointer h-2 bg-slate-900 rounded-lg appearance-none"
+                      />
+                      <label htmlFor="roof-space-manual" className="block text-xs text-slate-400">
+                        Or enter roof area manually (sq. ft.)
+                      </label>
+                      <input
+                        id="roof-space-manual"
+                        type="number"
+                        min="100"
+                        max="2000"
+                        step="50"
+                        value={roofArea}
+                        onChange={(e) => {
+                          const value = Number(e.target.value);
+                          if (e.target.value !== '' && Number.isFinite(value)) {
+                            setRoofArea(Math.min(2000, Math.max(100, value)));
+                          }
+                        }}
+                        className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
                       />
                       <div className="flex justify-between text-[10px] text-slate-500 font-mono">
                         <span>100 sq.ft</span>
@@ -1210,12 +1255,13 @@ export default function App() {
                     {/* System Configuration Types */}
                     <div className="space-y-2">
                       <span className="text-xs text-slate-300 font-mono">Grid Interconnection</span>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div role="group" aria-label="Grid interconnection type" className="grid grid-cols-3 gap-2">
                         {(['grid-tied', 'hybrid', 'off-grid'] as const).map((type) => (
                           <button
                             key={type}
                             type="button"
                             onClick={() => setSystemType(type)}
+                            aria-pressed={systemType === type}
                             className={`p-2.5 rounded-lg text-[11px] font-mono capitalize border transition-all cursor-pointer
                               ${systemType === type
                                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
@@ -1232,15 +1278,16 @@ export default function App() {
                     {systemType !== 'grid-tied' && (
                       <div className="space-y-2 animate-fade-in">
                         <div className="flex justify-between items-center text-xs font-mono">
-                          <span className="text-slate-300">Battery Reserve Sizing</span>
+                          <label htmlFor="battery-reserve" className="text-slate-300">Battery Reserve Sizing</label>
                           <span className="text-amber-400 font-bold">{batteryStorage} kWh</span>
                         </div>
-                        <input
+                        <input id="battery-reserve"
                           type="range"
                           min="5"
                           max="40"
                           step="5"
                           value={batteryStorage}
+                        aria-valuetext={`${batteryStorage} kilowatt hours`}
                           onChange={(e) => setBatteryStorage(Number(e.target.value))}
                           className="w-full accent-amber-500 cursor-pointer h-2 bg-slate-900 rounded-lg appearance-none"
                         />
