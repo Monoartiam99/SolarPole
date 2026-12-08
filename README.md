@@ -1,24 +1,21 @@
 <div align="center">
 
-<img src="assets/images/logo.png" alt="SolarPole logo" width="110" />
+<img src="assets/images/logo.png" alt="SolarPole" width="100" />
 
-# ☀️ SolarPole
+# SolarPole
 
-### AI-powered rooftop solar analysis for India
+### Explore rooftop solar potential in India
 
-**Draw your roof on a satellite map, get an energy estimate, a 25-year financial projection and an AI solar consultant — before you spend a rupee.**
+Draw your roof on a map, estimate solar generation, and explore a 25-year financial projection—with an AI assistant to help explain the results.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-solarpole--in.vercel.app-F59E0B?style=for-the-badge&logo=vercel&logoColor=white)](https://solarpole-in.vercel.app/)
+[![Try the live demo](https://img.shields.io/badge/Try_the_live_demo-F59E0B?style=for-the-badge&logo=vercel&logoColor=white)](https://solarpole-in.vercel.app/)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#-contributing)
-[![Data: NASA POWER](https://img.shields.io/badge/Data-NASA%20POWER-0B3D91?logo=nasa&logoColor=white)](https://power.larc.nasa.gov/)
-[![Made for India](https://img.shields.io/badge/Made%20for-India-138808)](https://solarpole-in.vercel.app/)
+[Features](#features) · [Getting started](#getting-started) · [Contributing](ContributingGuide.md)
+
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
-
-[**Live Demo**](https://solarpole-in.vercel.app/) · [**Report a Bug**](../../issues) · [**Request a Feature**](../../issues) · [**Contribute**](#-contributing)
+![NASA POWER data](https://img.shields.io/badge/Data-NASA_POWER-0B3D91?logo=nasa&logoColor=white)
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 </div>
 
