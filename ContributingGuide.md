@@ -83,6 +83,8 @@ Open http://localhost:8000/solar_advanced.html
 
 Landing page: `npm install` then `npm run dev` (http://localhost:3000). Run `npm run lint` before submitting TypeScript changes.
 
+Run `npm test` from the repository root after installing dependencies. Vitest runs the calculator math tests once without starting a browser or the Python server.
+
 ## 📏 Code Style
 
 - **Match the file you're editing** and don't reformat unrelated code.
