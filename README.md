@@ -288,6 +288,11 @@ Ideas where help is especially welcome. Items are grouped by difficulty.
 
 ## 🤝 Contributing
 
+
+[📖 Read the Contributing Guidelines](CONTRIBUTING.md)
+
+[📜 Code of Conduct](CODE_OF_CONDUCT.md)
+
 Contributions of all kinds are welcome — code, bug reports, documentation, translations, data improvements and ideas.
 
 1. **Find something to work on** — check the [roadmap](#-roadmap) or open [issues](../../issues). For larger changes, please open an issue first to discuss the approach.
