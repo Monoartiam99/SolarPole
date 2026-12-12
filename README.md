@@ -1,3 +1,5 @@
+[![CI](https://github.com/Monoartiam99/SolarPole/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Monoartiam99/SolarPole/actions/workflows/ci.yml)
+
 <div align="center">
 
 <img src="frontend/public/assets/images/logo.png" alt="SolarPole logo" width="110" />
