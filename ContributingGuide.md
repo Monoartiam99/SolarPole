@@ -76,19 +76,19 @@ Reviews: reply to comments and push fixes to the same branch. If your PR can't b
 
 ```bash
 echo "GROQ_API_KEY=your_key_here" > .env   # never commit this file
-python3 server_local.py
+python3 backend/server_local.py
 ```
 
 Open http://localhost:8000/solar_advanced.html
 
-Landing page: `npm install` then `npm run dev` (http://localhost:3000). Run `npm run lint` before submitting TypeScript changes.
+Landing page: `npm install` then `npm run dev` from the repository root (http://localhost:3000). Run `npm run lint` before submitting TypeScript changes.
 
 ## 📏 Code Style
 
 - **Match the file you're editing** and don't reformat unrelated code.
-- JavaScript (`solar_advanced.html`): 4 spaces, double quotes, `const`/`let`.
-- TypeScript (`src/`): 2 spaces, single quotes, passes `npm run lint`.
-- Python (`api/`): PEP 8, use `logging` (not `print`).
+- JavaScript (`frontend/solar_advanced.html`): 4 spaces, double quotes, `const`/`let`.
+- TypeScript (`frontend/src/`): 2 spaces, single quotes, passes `npm run lint` from the repository root.
+- Python (`backend/api/`): PEP 8, use `logging` (not `print`).
 - Commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`.
 
 ## ⚠️ Project Rules

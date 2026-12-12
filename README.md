@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/images/logo.png" alt="SolarPole logo" width="110" />
+<img src="frontend/public/assets/images/logo.png" alt="SolarPole logo" width="110" />
 
 # ☀️ SolarPole
 
@@ -148,7 +148,7 @@ $$E = A \times G \times \eta \times PR$$
 
 $$\text{Payback Period} = \frac{\text{Net System Cost}}{\text{Annual Savings}}$$
 
-All assumptions live in code as named constants so they can be reviewed and improved (see `calculateSolar()` in [`solar_advanced.html`](solar_advanced.html)). The current defaults:
+All assumptions live in code as named constants so they can be reviewed and improved (see `calculateSolar()` in [`frontend/solar_advanced.html`](frontend/solar_advanced.html)). The current defaults:
 
 | Area | Assumption |
 |------|-----------|
@@ -183,21 +183,23 @@ All assumptions live in code as named constants so they can be reviewed and impr
 
 ```text
 SolarPole/
-├── index.html              # Landing page entry (Vite)
-├── solar_advanced.html     # Main solar calculator application
-├── src/                    # React + TypeScript landing page
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── index.css
-├── api/                    # Vercel serverless proxy functions (Python)
-│   ├── groq.py
-│   └── overpass.py         # OSM building footprints (India bbox, mirror fallback)
-├── server_local.py         # Local dev server with /api/overpass and /api/groq proxies
-├── data/Weather Data/      # NASA POWER monthly regional CSVs (2020–2025)
-├── assets/images/          # Logos and imagery
+├── frontend/               # Vite app, calculator, and browser assets
+│   ├── index.html
+│   ├── solar_advanced.html
+│   ├── src/                # React + TypeScript landing page
+│   │   └── assets/         # React-imported assets
+│   ├── public/
+│   │   ├── assets/images/  # Static logos and imagery
+│   │   └── data/           # NASA POWER monthly CSVs (2020–2025)
+├── backend/                # Python API implementations and local server
+│   ├── api/                # Vercel-compatible API handler implementations
+│   └── server_local.py     # Local server for static frontend and API proxies
+├── api/                    # Vercel entry-point adapters for backend/api/
+├── package.json            # Frontend build tooling/configuration
+├── package-lock.json
 ├── vite.config.ts
-├── package.json
-└── tsconfig.json
+├── tsconfig.json
+└── docs/
 ```
 
 ## 🚀 Getting Started
@@ -219,8 +221,8 @@ cd SolarPole
 # 2. Add your API key
 echo "GROQ_API_KEY=your_groq_api_key_here" > .env
 
-# 3. Start the server
-python3 server_local.py
+# 3. Start the server from the repository root
+python3 backend/server_local.py
 ```
 
 Then open:
@@ -251,7 +253,7 @@ npm run lint       # TypeScript type-check
 
 ### Deploying to Vercel
 
-The `api/*.py` files are Vercel Python serverless functions. Import the repo into Vercel and set `GROQ_API_KEY` in **Project → Settings → Environment Variables**.
+The root `api/*.py` files are Vercel entry-point adapters to the implementations in `backend/api/`. Vercel's default root-level build and function discovery are retained. Set `GROQ_API_KEY` in **Project → Settings → Environment Variables**.
 
 ## 🔐 Configuration
 

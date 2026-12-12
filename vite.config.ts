@@ -5,17 +5,20 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    root: path.resolve(__dirname, 'frontend'),
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(__dirname, 'frontend'),
       },
     },
     build: {
+      outDir: path.resolve(__dirname, 'dist'),
+      emptyOutDir: true,
       rollupOptions: {
         input: {
-          main: path.resolve(__dirname, 'index.html'),
-          solar_advanced: path.resolve(__dirname, 'solar_advanced.html'),
+          main: path.resolve(__dirname, 'frontend/index.html'),
+          solar_advanced: path.resolve(__dirname, 'frontend/solar_advanced.html'),
         },
       },
     },
