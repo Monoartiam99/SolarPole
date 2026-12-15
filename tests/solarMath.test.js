@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-const html = readFileSync(new URL('../solar_advanced.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../frontend/solar_advanced.html', import.meta.url), 'utf8');
 const source = html.match(/\/\/ BEGIN SOLAR MATH\r?\n([\s\S]*?)\/\/ END SOLAR MATH/);
 if (!source) throw new Error('Solar calculation helpers not found');
 

@@ -30,8 +30,10 @@ BBOX_PATTERN = re.compile(
     r'^-?\d+\.?\d*,-?\d+\.?\d*,-?\d+\.?\d*,-?\d+\.?\d*$'
 )
 
-# Load .env file if it exists
-env_path = Path(__file__).parent / '.env'
+# Load .env file from the repository root if it exists
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = PROJECT_ROOT / 'frontend'
+env_path = PROJECT_ROOT / '.env'
 if env_path.exists():
     logger.info("Loading environment variables from .env file...")
     with open(env_path) as f:
@@ -55,6 +57,16 @@ else:
 GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 
 class ProxyRequestHandler(http.server.SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        frontend_path = Path(super().translate_path(path))
+        try:
+            relative_path = frontend_path.relative_to(FRONTEND_DIR)
+        except ValueError:
+            return str(frontend_path)
+
+        public_path = FRONTEND_DIR / 'public' / relative_path
+        return str(public_path if public_path.exists() else frontend_path)
+
     def end_headers(self):
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
@@ -227,8 +239,8 @@ class ProxyRequestHandler(http.server.SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     Handler = ProxyRequestHandler
     
-    # Change to the project directory
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    # Serve the frontend while keeping the API routes on this server.
+    os.chdir(FRONTEND_DIR)
     
     with socketserver.TCPServer(("", PORT), Handler) as httpd:
         logger.info("=" * 55)
