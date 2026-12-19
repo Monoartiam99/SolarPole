@@ -5032,6 +5032,36 @@
                             </button>
                         </div>
 
+                        <!-- Save / load / share this analysis -->
+                        <div class="feature-toolbar" style="margin-top: 8px">
+                            <button class="feature-btn" onclick="downloadProject()"
+                                title="Download this analysis as a project file">
+                                <i class="fas fa-download"></i>
+                                <span>Save project</span>
+                            </button>
+                            <button class="feature-btn" onclick="document.getElementById('projectFileInput').click()"
+                                title="Open a saved SolarPole project file">
+                                <i class="fas fa-folder-open"></i>
+                                <span>Open project</span>
+                            </button>
+                            <button class="feature-btn" onclick="copyShareLink()"
+                                title="Copy a link that reproduces this analysis">
+                                <i class="fas fa-link"></i>
+                                <span>Share link</span>
+                            </button>
+                            <button class="feature-btn" onclick="clearSavedData()"
+                                title="Delete the autosaved session from this browser">
+                                <i class="fas fa-trash"></i>
+                                <span>Clear saved</span>
+                            </button>
+                            <input type="file" id="projectFileInput" accept=".json,application/json"
+                                style="display: none" onchange="openProjectFile(this)" />
+                        </div>
+                        <p style="font-size: 11px; color: var(--text-secondary); margin-top: 6px">
+                            Share links and project files contain your roof location, so only
+                            send them to people you trust. Nothing is uploaded to a server.
+                        </p>
+
                         <!-- Obstacles Section -->
                         <div id="obstaclesSection" style="margin-top: 16px; display: none">
                             <div style="
@@ -5596,6 +5626,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.0.0/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <script src="azimuth.js"></script>
+    <script src="project-state.js"></script>
 
     <script>
         const languageSelect = document.getElementById("languageSelect");
@@ -11015,6 +11046,185 @@ ${systemContext}`,
         }
 
         // Initialize
+        // ============================================
+        // SAVE / LOAD / SHARE (project-state.js)
+        // ============================================
+        function collectProjectState() {
+            const toLatLng = (points) => points.map(([lng, lat]) => [lat, lng]);
+            const manual = Number(document.getElementById("manualRoofArea")?.value);
+            return SolarPoleProject.buildProject({
+                location: { lat: currentLat, lng: currentLon },
+                roof: roofPoints.length >= 3 ? toLatLng(roofPoints) : null,
+                roofSections: roofSections.map((section) => ({
+                    polygon: toLatLng(section.points),
+                    tiltDeg: section.tiltDeg,
+                    azimuthDeg: section.azimuthDeg,
+                })),
+                obstacles: obstacles.map((obs) => ({
+                    lat: obs.lat, lng: obs.lng, radius: obs.radius, type: obs.type,
+                })),
+                settings: {
+                    tiltDeg: currentTilt,
+                    azimuthDeg: currentAzimuth,
+                    panelCount: currentPanelCount,
+                    manualRoofArea: roofPoints.length >= 3 || !(manual >= 10) ? null : manual,
+                },
+            });
+        }
+
+        function applyProjectState(project) {
+            currentLat = project.location.lat;
+            currentLon = project.location.lng;
+            if (map) map.setView([currentLat, currentLon], 19);
+
+            clearAllObstacles();
+            roofSections.forEach((section) => {
+                if (roofSectionsLayer && section.layer) roofSectionsLayer.removeLayer(section.layer);
+            });
+            roofSections = [];
+            if (drawnItems) drawnItems.clearLayers();
+            drawnLayer = null;
+            roofPoints = [];
+            roofArea = 0;
+
+            currentTilt = project.settings.tiltDeg;
+            const tiltSlider = document.getElementById("tiltSlider");
+            if (tiltSlider) tiltSlider.value = currentTilt;
+            const tiltValue = document.getElementById("tiltValue");
+            if (tiltValue) tiltValue.textContent = `${currentTilt}°`;
+            updateAzimuth(project.settings.azimuthDeg);
+
+            if (project.roof) {
+                const latlngs = project.roof.map(([lat, lng]) => [lat, lng]);
+                drawnLayer = L.polygon(latlngs, {
+                    color: "#476C53", weight: 2, fillColor: "#476C53", fillOpacity: 0.2,
+                });
+                drawnItems.addLayer(drawnLayer);
+                updateRoofArea(drawnLayer);
+            } else if (project.settings.manualRoofArea) {
+                const input = document.getElementById("manualRoofArea");
+                if (input) {
+                    input.value = project.settings.manualRoofArea;
+                    applyManualRoofArea();
+                }
+            }
+
+            project.roofSections.forEach((section) => {
+                const points = section.polygon.map(([lat, lng]) => [lng, lat]);
+                const ring = [...points, points[0]];
+                const layer = L.polygon(section.polygon, {
+                    color: "#476C53", weight: 2, fillColor: "#476C53", fillOpacity: 0.2,
+                });
+                if (roofSectionsLayer) layer.addTo(roofSectionsLayer);
+                roofSections.push({
+                    id: Date.now() + roofSections.length,
+                    layer,
+                    points: ring,
+                    area: typeof turf !== "undefined" ? turf.area(turf.polygon([ring])) : 0,
+                    azimuthDeg: section.azimuthDeg,
+                    tiltDeg: section.tiltDeg,
+                });
+            });
+            updateRoofSectionsList();
+
+            project.obstacles.forEach((obs) => {
+                addObstacle(L.latLng(obs.lat, obs.lng));
+                const added = obstacles[obstacles.length - 1];
+                if (added) { added.radius = obs.radius; added.type = obs.type; }
+            });
+            updateObstacleList();
+
+            if (project.settings.panelCount) {
+                const slider = document.getElementById("panelSlider");
+                const count = Math.min(project.settings.panelCount, maxPanelsForRoof || project.settings.panelCount);
+                if (slider) slider.value = count;
+                updatePanelCount(count);
+            }
+            showStatus("Project loaded — results recompute from the saved inputs.", "success");
+        }
+
+        function downloadProject() {
+            try {
+                const project = collectProjectState();
+                const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = "solarpole-project.json";
+                link.click();
+                URL.revokeObjectURL(link.href);
+                showStatus("Project file downloaded.", "success");
+            } catch (error) {
+                showStatus(error.message || "Could not save this project.", "error");
+            }
+        }
+
+        async function openProjectFile(input) {
+            const file = input.files && input.files[0];
+            input.value = "";
+            if (!file) return;
+            try {
+                if (file.size > SolarPoleProject.MAX_PROJECT_BYTES) {
+                    throw new SolarPoleProject.ProjectStateError("That project file is too large (limit 256 KB).");
+                }
+                applyProjectState(SolarPoleProject.parseProjectText(await file.text()));
+            } catch (error) {
+                showStatus(error.message || "That file could not be opened.", "error");
+            }
+        }
+
+        async function copyShareLink() {
+            try {
+                const payload = await SolarPoleProject.encodeSharePayload(collectProjectState());
+                const url = `${location.origin}${location.pathname}#p=${payload}`;
+                if (url.length > SolarPoleProject.MAX_SHARE_URL_LENGTH) {
+                    showStatus("This roof is too detailed for a share link — downloading the project file instead.", "info");
+                    downloadProject();
+                    return;
+                }
+                await navigator.clipboard.writeText(url);
+                history.replaceState(null, "", `#p=${payload}`);
+                showStatus("Share link copied. It contains your roof location — send it only to people you trust.", "success");
+            } catch (error) {
+                showStatus(error.message || "Could not create a share link.", "error");
+            }
+        }
+
+        function clearSavedData() {
+            try { localStorage.removeItem(SolarPoleProject.AUTOSAVE_KEY); } catch { /* blocked storage is fine */ }
+            showStatus("Saved session cleared from this browser.", "info");
+        }
+
+        let lastAutosaveJson = "";
+        function autosaveProject() {
+            try {
+                const json = JSON.stringify(collectProjectState());
+                if (json === lastAutosaveJson) return;
+                localStorage.setItem(SolarPoleProject.AUTOSAVE_KEY, json);
+                lastAutosaveJson = json;
+            } catch { /* blocked/full storage must never break the app */ }
+        }
+
+        async function restoreProjectOnLoad() {
+            const match = location.hash.match(/^#p=(.+)$/);
+            if (match) {
+                try {
+                    applyProjectState(await SolarPoleProject.decodeSharePayload(match[1]));
+                } catch (error) {
+                    showStatus(error.message || "That share link could not be opened.", "error");
+                }
+                return;
+            }
+            let saved = null;
+            try { saved = localStorage.getItem(SolarPoleProject.AUTOSAVE_KEY); } catch { /* ignore */ }
+            if (!saved) return;
+            try {
+                const project = SolarPoleProject.parseProjectText(saved);
+                if (confirm("Restore your previous SolarPole session?")) {
+                    applyProjectState(project);
+                }
+            } catch { /* a corrupt autosave is simply ignored */ }
+        }
+
         window.onload = () => {
             // Mark document as loaded to prevent FOUC
             document.documentElement.classList.add("loaded");
@@ -11029,6 +11239,9 @@ ${systemContext}`,
 
             initMap();
             initTiltSlider();
+            restoreProjectOnLoad();
+            setInterval(autosaveProject, 5000);
+            window.addEventListener("beforeunload", autosaveProject);
 
             // Delay status message slightly for smoother UX
             setTimeout(() => {
