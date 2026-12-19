@@ -209,22 +209,27 @@ export default function NotFoundPage({ onNavigateHome }: NotFoundPageProps) {
             </svg>
           </motion.div>
 
-          {/* Prominent 404 Indicator */}
+          {/* Prominent 404 Indicator with Jelly Animation */}
           <motion.p
-            initial={{ opacity: 0, scale: 0.85, y: 16 }}
+            initial={{ opacity: 0, scale: 0.7 }}
             animate={{
               opacity: 1,
-              scale: 1,
-              y: 0,
+              scaleX: [1, 1.25, 0.75, 1.15, 0.95, 1.05, 1],
+              scaleY: [1, 0.75, 1.25, 0.85, 1.05, 0.95, 1],
               backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'],
             }}
+            whileHover={{
+              scaleX: [1, 1.25, 0.75, 1.15, 0.95, 1.05, 1],
+              scaleY: [1, 0.75, 1.25, 0.85, 1.05, 0.95, 1],
+              transition: { duration: 0.75, ease: 'easeInOut' },
+            }}
             transition={{
-              opacity: { duration: 0.5, delay: 0.1, ease: 'easeOut' },
-              scale: { type: 'spring', stiffness: 200, damping: 16, delay: 0.1 },
-              y: { duration: 0.5, delay: 0.1, ease: 'easeOut' },
+              opacity: { duration: 0.35, delay: 0.1, ease: 'easeOut' },
+              scaleX: { duration: 0.9, delay: 0.15, ease: 'easeInOut' },
+              scaleY: { duration: 0.9, delay: 0.15, ease: 'easeInOut' },
               backgroundPosition: { duration: 5, repeat: Infinity, ease: 'easeInOut' },
             }}
-            className="text-7xl sm:text-8xl md:text-9xl font-bold tracking-tight leading-none text-transparent bg-clip-text bg-[linear-gradient(120deg,#fbbf24,#f59e0b,#fde68a,#f59e0b,#fbbf24)] bg-size-[200%_200%] select-none"
+            className="text-7xl sm:text-8xl md:text-9xl font-bold tracking-tight leading-none text-transparent bg-clip-text bg-[linear-gradient(120deg,#fbbf24,#f59e0b,#fde68a,#f59e0b,#fbbf24)] bg-size-[200%_200%] select-none cursor-default inline-block"
             aria-hidden="true"
           >
             404
