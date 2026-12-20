@@ -49,6 +49,10 @@
     <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 
     <style>
+        font-face {
+  font-family: machina;
+  src: url(./fonts/Nueu.otf);
+}
         * {
             scroll-behavior: smooth;
             -webkit-tap-highlight-color: transparent;
@@ -99,12 +103,15 @@
 
         /* Global Smooth Rendering */
         * {
+            font-family: 'machina';
+
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
 
         /* Performance Optimization & Ultra-Smooth Scrolling */
         html {
+            font-family: 'machina';
             scroll-behavior: smooth;
             text-rendering: optimizeLegibility;
         }
@@ -958,6 +965,7 @@
                 "Inter",
                 -apple-system,
                 BlinkMacSystemFont,
+                "Noto Sans Devanagari",
                 sans-serif;
             height: 100vh;
             overflow: hidden;
@@ -4766,6 +4774,13 @@
                         <i class="fas fa-arrow-left" aria-hidden="true"></i>
                         Back to Home
                     </a>
+                    <label class="language-selector" style="display: flex; align-items: center; gap: 8px; color: var(--text)">
+                        Language
+                        <select id="languageSelect" aria-label="Language">
+                            <option value="en">English</option>
+                            <option value="hi">हिन्दी</option>
+                        </select>
+                    </label>
                 </div>
                 <div class="header-brand">
                     <div class="logo">
@@ -4834,7 +4849,7 @@
                     <div class="input-group">
                         <div class="input-wrapper">
                             <i class="fas fa-search input-icon"></i>
-                            <input type="text" id="addressInput" placeholder="Search address in India..."
+                            <input type="text" id="addressInput" aria-label="Search for an address in India" placeholder="Search address in India..."
                                 oninput="handleLocationInput()"
                                 onkeypress="if (event.key === 'Enter') searchLocation();" />
                             <div id="suggestions"></div>
@@ -4874,11 +4889,32 @@
                     </div>
 
                     <div class="area-display" id="areaDisplayContainer">
-                        <div class="area-value" id="areaDisplay">0 m²</div>
-                        <div class="area-unit" id="areaDisplayFt">0 ft²</div>
-                    </div>
+    <div class="area-value" id="areaDisplay">0 m²</div>
+    <div class="area-unit" id="areaDisplayFt">0 ft²</div>
+</div>
 
-                    <div class="btn-group">
+<div class="form-group" style="margin-top: 12px;">
+    <label for="manualRoofArea">Or enter roof area manually (m²)</label>
+    <input
+        type="number"
+        id="manualRoofArea"
+        min="10"
+        max="100000"
+        step="1"
+        inputmode="decimal"
+        aria-describedby="manualRoofAreaHelp"
+        placeholder="Enter roof area in square metres"
+        style="width: 100%;"
+    />
+    <small id="manualRoofAreaHelp">
+        Estimated panel capacity; map drawing provides more accurate roof fitting.
+    </small>
+    <button type="button" onclick="applyManualRoofArea()" style="margin-top: 8px;">
+        Use entered roof area
+    </button>
+</div>
+
+<div class="btn-group">
                         <button class="btn btn-success" onclick="smartBuildingDetect()">
                             <i class="fas fa-brain"></i>
                             Smart Building Detect
@@ -4913,7 +4949,7 @@
                                 <span class="slider-label">Number of Panels</span>
                                 <span class="slider-value" id="panelSliderValue">35</span>
                             </div>
-                            <input type="range" id="panelSlider" min="1" max="100" value="35"
+                            <input type="range" id="panelSlider" aria-label="Number of solar panels" aria-valuetext="35 panels" min="1" max="100" value="35"
                                 oninput="updatePanelCount(this.value)" />
                             <div style="
                     display: flex;
@@ -4944,6 +4980,37 @@
                                 <div class="stat-value success" id="panelsFit">0 / 0</div>
                                 <div class="stat-label">Panels Fit</div>
                             </div>
+                        </div>
+
+                        <!-- Roof Azimuth (facing direction) -->
+                        <div class="slider-container">
+                            <div class="slider-header">
+                                <span class="slider-label">Roof Direction (Azimuth)</span>
+                                <span class="slider-value" id="azimuthValue">180&deg; S</span>
+                            </div>
+                            <input type="range" id="azimuthSlider" min="0" max="359" step="1" value="180"
+                                aria-label="Roof azimuth in degrees, 180 is south"
+                                oninput="updateAzimuth(this.value)" />
+                            <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center;">
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="180" onclick="updateAzimuth(180)">S</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="135" onclick="updateAzimuth(135)">SE</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="225" onclick="updateAzimuth(225)">SW</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="90" onclick="updateAzimuth(90)">E</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="270" onclick="updateAzimuth(270)">W</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="0" onclick="updateAzimuth(0)">N</button>
+                                <input type="number" id="azimuthInput" min="0" max="359" step="1" value="180"
+                                    aria-label="Roof azimuth in degrees"
+                                    style="width: 72px; padding: 6px 8px;"
+                                    onchange="updateAzimuth(this.value)" />
+                                <span style="font-size: 11px; color: var(--text-muted);">deg (0=N, 90=E, 180=S, 270=W)</span>
+                            </div>
+                            <div id="azimuthHint" style="font-size: 12px; color: var(--text-secondary); margin-top: 6px;">
+                                Facing due south &mdash; best yield. In multi-roof mode each saved section keeps its own direction.
+                            </div>
+                            <button type="button" class="btn btn-ghost" style="padding: 4px 8px; font-size: 11px; margin-top: 4px;"
+                                onclick="suggestAzimuthFromRoof()">
+                                Suggest from roof shape
+                            </button>
                         </div>
 
                         <!-- Advanced Features Toolbar -->
@@ -5032,30 +5099,23 @@
 
                     <!-- Results Section with Tabs -->
                     <div id="resultsSection" style="margin-top: 24px; display: none">
-                        <div class="results-tabs">
-                            <button class="results-tab active" onclick="switchResultsTab('summary')">
+                        <div class="results-tabs" role="tablist" aria-label="Solar calculation results">
+                            <button type="button" id="results-tab-button-summary" class="results-tab active" role="tab" aria-selected="true" aria-controls="results-tab-summary" tabindex="0" onclick="switchResultsTab('summary', this)">
                                 <i class="fas fa-chart-line"></i>
                                 <span>Quick Summary</span>
                             </button>
-                            <button class="results-tab" onclick="switchResultsTab('weather')">
+                            <button type="button" id="results-tab-button-weather" class="results-tab" role="tab" aria-selected="false" aria-controls="results-tab-weather" tabindex="-1" onclick="switchResultsTab('weather', this)">
                                 <i class="fas fa-cloud-sun"></i>
                                 <span>Weather</span>
                             </button>
-                            <button class="results-tab" onclick="switchMainTab('chatbot')" style="
-                    background: linear-gradient(
-                      135deg,
-                      rgba(250, 204, 21, 0.15),
-                      rgba(250, 204, 21, 0.05)
-                    );
-                    border: 1px solid rgba(250, 204, 21, 0.3);
-                  ">
-                                <i class="fas fa-robot"></i>
-                                <span>AI Chat</span>
-                            </button>
                         </div>
 
-                        <!-- Quick Summary Tab -->
-                        <div id="results-tab-summary" class="results-tab-content active">
+                        <button type="button" class="results-chat-action" aria-label="Open AI chat" onclick="switchMainTab('chatbot')">
+    <i class="fas fa-robot" aria-hidden="true"></i>
+    <span>AI Chat</span>
+</button>
+<!-- Quick Summary Tab -->
+                        <div id="results-tab-summary" class="results-tab-content active" role="tabpanel" aria-labelledby="results-tab-button-summary" tabindex="0">
                             <div class="quick-summary">
                                 <div class="quick-summary-grid">
                                     <div class="quick-stat">
@@ -5085,7 +5145,7 @@
                         </div>
 
                         <!-- Weather Tab -->
-                        <div id="results-tab-weather" class="results-tab-content">
+                        <div id="results-tab-weather" class="results-tab-content" role="tabpanel" aria-labelledby="results-tab-button-weather" tabindex="0" hidden>
                             <div id="weatherCard" class="weather-card">
                                 <div class="weather-header">
                                     <span class="weather-icon">🌤️</span>
@@ -5396,7 +5456,7 @@
                 <div class="content-section" style="padding-top: 16px">
                     <!-- Chatbot Interface -->
                     <div class="chatbot-container">
-                        <div class="chatbot-messages" id="chatbotMessages">
+                        <div class="chatbot-messages" id="chatbotMessages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Solar assistant conversation">
                             <div class="chatbot-message bot">
                                 <div class="chatbot-avatar" style="background: transparent; border: none; padding: 0">
                                     <img src="assets/images/logo.png" alt="AI"
@@ -5440,10 +5500,10 @@
                             </div>
                         </div>
                         <div class="chatbot-input-container">
-                            <input type="text" id="chatbotInput" class="chatbot-input"
+                            <input type="text" id="chatbotInput" class="chatbot-input" aria-label="Message to SolarPole AI"
                                 placeholder="Ask about your results, ROI optimization, or India solar guidelines..."
                                 onkeypress="if (event.key === 'Enter') sendChatMessage();" />
-                            <button class="chatbot-send-btn" onclick="sendChatMessage()">
+                            <button type="button" class="chatbot-send-btn" aria-label="Send message to SolarPole AI" onclick="sendChatMessage()">
                                 <i class="fas fa-paper-plane"></i>
                             </button>
                         </div>
@@ -5535,8 +5595,88 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.0.0/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script src="azimuth.js"></script>
 
     <script>
+        const languageSelect = document.getElementById("languageSelect");
+        let currentLanguage = localStorage.getItem("solarpole-language") === "hi" ? "hi" : "en";
+        let languageMessages = {};
+        let reverseLanguageMessages = {};
+
+        function translateNode(node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                const currentText = node.textContent || "";
+                const normalizedText = currentText.trim().replace(/\s+/g, " ");
+                const translatedText = currentLanguage === "hi"
+                    ? languageMessages[normalizedText]
+                    : reverseLanguageMessages[normalizedText];
+                if (translatedText) {
+                    const leadingWhitespace = currentText.match(/^\s*/)?.[0] || "";
+                    const trailingWhitespace = currentText.match(/\s*$/)?.[0] || "";
+                    node.textContent = `${leadingWhitespace}${translatedText}${trailingWhitespace}`;
+                }
+                return;
+            }
+
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+            const element = node;
+            if (element.tagName === "SCRIPT" || element.tagName === "STYLE") return;
+            for (const attribute of ["placeholder", "title", "aria-label"]) {
+                const value = element.getAttribute(attribute);
+                if (!value) continue;
+                const translatedValue = currentLanguage === "hi"
+                    ? languageMessages[value]
+                    : reverseLanguageMessages[value];
+                if (translatedValue) element.setAttribute(attribute, translatedValue);
+            }
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            let textNode;
+            while ((textNode = walker.nextNode())) translateNode(textNode);
+        }
+
+        function setLanguage(language) {
+            currentLanguage = language;
+            localStorage.setItem("solarpole-language", language);
+            document.documentElement.lang = language;
+            document.title = language === "hi"
+                ? languageMessages[document.title] || document.title
+                : reverseLanguageMessages[document.title] || document.title;
+            if (languageSelect) languageSelect.value = language;
+            translateNode(document.body);
+            window.dispatchEvent(new CustomEvent("solarpole-language-change", { detail: language }));
+        }
+
+        languageSelect?.addEventListener("change", (event) => setLanguage(event.target.value));
+        fetch("/translations.json")
+            .then((response) => {
+                if (!response.ok) throw new Error(`Could not load translations: ${response.status}`);
+                return response.json();
+            })
+            .then((messages) => {
+                languageMessages = messages;
+                reverseLanguageMessages = Object.fromEntries(
+                    Object.entries(messages).map(([english, hindi]) => [hindi, english])
+                );
+                document.documentElement.lang = currentLanguage;
+                document.title = currentLanguage === "hi"
+                    ? languageMessages[document.title] || document.title
+                    : reverseLanguageMessages[document.title] || document.title;
+                if (languageSelect) languageSelect.value = currentLanguage;
+                translateNode(document.body);
+                const translationObserver = new MutationObserver((records) => {
+                    for (const record of records) {
+                        if (record.type === "characterData") translateNode(record.target);
+                        for (const addedNode of record.addedNodes) translateNode(addedNode);
+                    }
+                });
+                translationObserver.observe(document.body, {
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
+            })
+            .catch((error) => console.error(error));
+
         // ============================================
         // APPLICATION STATE & GLOBALS
         // ============================================
@@ -5576,6 +5716,8 @@
         let currentPanelCount = 35;
         let currentRotation = 0;
         let currentTilt = 28; // Default optimal tilt for India (Delhi reference, latitude ~28.6°)
+        let currentAzimuth = 180; // Roof azimuth, 180 = true south (optimal, matches previous assumption)
+        let lastAzimuthSummary = null; // Set by calculateSolar() for the PDF report
         let drawnLayer = null;
         let monthlyChart, savingsChart;
         let actualPanelsFit = 0;
@@ -5892,6 +6034,8 @@
             );
             document.getElementById("optimalTiltHint").textContent =
                 `Optimal: ${optimalTilt}° (${Math.round(tiltEfficiency * 100)}% efficiency)`;
+            // The azimuth hint percentage depends on tilt too.
+            updateAzimuth(currentAzimuth);
         }
 
         function calculateTiltEfficiency(tilt, optimalTilt) {
@@ -5903,6 +6047,60 @@
         function getOptimalTilt() {
             // Optimal tilt angle ≈ latitude for annual average (Delhi ~28.6°)
             return Math.round(currentLat);
+        }
+
+        // Roof azimuth control. Model + sources live in azimuth.js
+        // (SolarPoleAzimuth); 180 = south gives a factor of exactly 1,
+        // so results only change when the user picks another direction.
+        function updateAzimuth(value) {
+            currentAzimuth = Math.round(
+                SolarPoleAzimuth.normalizeAzimuthDeg(value),
+            ) % 360;
+            const label = SolarPoleAzimuth.compassLabel(currentAzimuth);
+            const percent = SolarPoleAzimuth.azimuthPercentVsSouth(
+                currentAzimuth,
+                currentTilt,
+            );
+            const valueEl = document.getElementById("azimuthValue");
+            if (valueEl) valueEl.textContent = `${currentAzimuth}° ${label}`;
+            const slider = document.getElementById("azimuthSlider");
+            if (slider) slider.value = currentAzimuth;
+            const input = document.getElementById("azimuthInput");
+            if (input) input.value = currentAzimuth;
+            document
+                .querySelectorAll(".azimuth-preset")
+                .forEach((btn) =>
+                    btn.classList.toggle(
+                        "active",
+                        Number(btn.dataset.azimuth) === currentAzimuth,
+                    ),
+                );
+            const hint = document.getElementById("azimuthHint");
+            if (hint) {
+                hint.textContent =
+                    currentAzimuth === 180
+                        ? "Facing due south — best yield. In multi-roof mode each saved section keeps its own direction."
+                        : percent === 0
+                          ? `About the same as due south at ${currentTilt}° tilt. In multi-roof mode each saved section keeps its own direction.`
+                          : `${percent}% vs due south at ${currentTilt}° tilt. In multi-roof mode each saved section keeps its own direction.`;
+            }
+        }
+
+        // Optional helper: guess from the drawn polygon's longest edge.
+        // Only runs on an explicit click, never applied silently.
+        function suggestAzimuthFromRoof() {
+            const points = (drawnLayer && drawnLayer.getLatLngs()[0]) || [];
+            const suggestion =
+                SolarPoleAzimuth.suggestAzimuthFromPolygon(points);
+            if (suggestion === null) {
+                showStatus("Draw a roof first, then I can suggest a direction", "warning");
+                return;
+            }
+            updateAzimuth(suggestion);
+            showStatus(
+                `Suggested ${suggestion}° (${SolarPoleAzimuth.compassLabel(suggestion)}) from the roof shape — adjust if your panels face another way`,
+                "info",
+            );
         }
 
         function computeSystemFromPanelCount(panelCount) {
@@ -6066,6 +6264,8 @@
                 solarPanelsLayer.clearLayers();
                 clearBuildingMarkers();
                 roofArea = 0;
+            const manualInput = document.getElementById("manualRoofArea");
+            if (manualInput) manualInput.value = "";
                 roofPoints = [];
                 drawnLayer = null;
                 currentPanelCount = 0;
@@ -6252,6 +6452,42 @@
             if (calcBtn) calcBtn.classList.add("pulse-ready");
         }
 
+        function applyManualRoofArea() {
+            const input = document.getElementById("manualRoofArea");
+            const area = Number(input.value);
+
+            if (!Number.isFinite(area) || area < 10 || area > 100000) {
+                showStatus("Enter a roof area between 10 and 100,000 m².", "error");
+                input.focus();
+                return;
+            }
+
+            drawnItems.clearLayers();
+            solarPanelsLayer.clearLayers();
+            drawnLayer = null;
+            roofPoints = [];
+            multiBuildings = [];
+
+            roofArea = area;
+            maxPanelsForRoof = Math.max(1, Math.floor(area / 2));
+            currentPanelCount = maxPanelsForRoof;
+            actualPanelsFit = currentPanelCount;
+
+            const slider = document.getElementById("panelSlider");
+            slider.max = maxPanelsForRoof;
+            slider.value = currentPanelCount;
+
+            document.getElementById("maxPanelText").textContent =
+                `Estimated max: ${maxPanelsForRoof}`;
+
+            document.getElementById("panelControlSection").style.display = "block";
+            document.getElementById("areaDisplayContainer").classList.add("has-data");
+
+            updatePanelCount(currentPanelCount);
+            updateAreaDisplay();
+
+            showStatus("Manual roof area applied. Panel capacity is an estimate.", "success");
+        }
         function calculateActualMaxPanels() {
             if (!roofPoints || roofPoints.length < 3) return 0;
 
@@ -6776,6 +7012,8 @@
             clearBuildingMarkers();
             // Reset state
             roofArea = 0;
+            const manualInput = document.getElementById("manualRoofArea");
+            if (manualInput) manualInput.value = "";
             roofPoints = [];
             panelCount = 0;
             currentPanelCount = 0;
@@ -6830,6 +7068,22 @@
         // SMART BUILDING DETECTION (Combined AI + OSM)
         // ============================================
 
+        function extractBuildingGeometry(el) {
+            if (el.type === "way" && Array.isArray(el.geometry) && el.geometry.length >= 3) {
+                return el.geometry;
+            }
+            if (el.type === "relation" && Array.isArray(el.members)) {
+                const outerMember = el.members.find(
+                    (m) =>
+                        (m.role === "outer" || !m.role) &&
+                        Array.isArray(m.geometry) &&
+                        m.geometry.length >= 3,
+                );
+                if (outerMember) return outerMember.geometry;
+            }
+            return null;
+        }
+
         async function smartBuildingDetect() {
             try {
                 showLoading("🧠 Smart detection: Checking buildings...");
@@ -6838,25 +7092,85 @@
                 clearBuildingMarkers();
                 detectedBuildings = [];
 
-                const bounds = map.getBounds();
+                const INDIA_BOUNDS = {
+                    south: 6.0,
+                    west: 68.0,
+                    north: 37.0,
+                    east: 97.0,
+                };
+                const MAX_BBOX_SIDE_DEG = 0.05;
+                const SAFE_CLAMP_DEG = 0.045;
 
-                // Check if we're in India
+                const bounds = map.getBounds();
+                const center = map.getCenter();
+                const zoom = typeof map.getZoom === "function" ? map.getZoom() : 17;
+
+                // Check if map center is inside India bounds (matching api/overpass.py)
                 if (
-                    bounds.getSouth() < 6.5 ||
-                    bounds.getNorth() > 35.5 ||
-                    bounds.getWest() < 68.0 ||
-                    bounds.getEast() > 97.5
+                    center.lat < INDIA_BOUNDS.south ||
+                    center.lat > INDIA_BOUNDS.north ||
+                    center.lng < INDIA_BOUNDS.west ||
+                    center.lng > INDIA_BOUNDS.east
                 ) {
                     hideLoading();
-                    showStatus("Only India locations are supported", "warning");
+                    showStatus(
+                        "📍 Only India locations (lat 6–37°N, lon 68–97°E) are supported.",
+                        "warning",
+                    );
                     return;
                 }
 
-                const bbox = `${bounds.getSouth()},${bounds.getWest()},${bounds.getNorth()},${bounds.getEast()}`;
+                let south = bounds.getSouth();
+                let west = bounds.getWest();
+                let north = bounds.getNorth();
+                let east = bounds.getEast();
 
-                // Add timeout to fetch request
+                const latSpan = north - south;
+                const lonSpan = east - west;
+
+                // Reject very zoomed-out views up front with actionable feedback
+                if (zoom < 15 || latSpan > 0.15 || lonSpan > 0.15) {
+                    hideLoading();
+                    showStatus(
+                        "🔍 Area is too large. Please zoom in closer (zoom 15+) to detect buildings.",
+                        "warning",
+                    );
+                    return;
+                }
+
+                // Clamp slightly oversized viewports (e.g. wide screens at zoom 15-16)
+                // around map center so the 0.05° proxy cap is respected.
+                if (latSpan > MAX_BBOX_SIDE_DEG) {
+                    const halfLat = SAFE_CLAMP_DEG / 2;
+                    south = center.lat - halfLat;
+                    north = center.lat + halfLat;
+                }
+                if (lonSpan > MAX_BBOX_SIDE_DEG) {
+                    const halfLon = SAFE_CLAMP_DEG / 2;
+                    west = center.lng - halfLon;
+                    east = center.lng + halfLon;
+                }
+
+                // Clamp within India bounds so edge-of-border views don't trigger 400
+                south = Math.max(south, INDIA_BOUNDS.south);
+                north = Math.min(north, INDIA_BOUNDS.north);
+                west = Math.max(west, INDIA_BOUNDS.west);
+                east = Math.min(east, INDIA_BOUNDS.east);
+
+                if (south >= north || west >= east) {
+                    hideLoading();
+                    showStatus(
+                        "📍 Only India locations (lat 6–37°N, lon 68–97°E) are supported.",
+                        "warning",
+                    );
+                    return;
+                }
+
+                const bbox = `${south.toFixed(6)},${west.toFixed(6)},${north.toFixed(6)},${east.toFixed(6)}`;
+
+                // Match server REQUEST_TIMEOUT (28s) + buffer so mirror fallback can complete
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 15000);
+                const timeoutId = setTimeout(() => controller.abort(), 30000);
 
                 let response;
                 try {
@@ -6869,7 +7183,7 @@
                     if (fetchError.name === "AbortError") {
                         hideLoading();
                         showStatus(
-                            "⏱️ Request timed out. Try zooming in closer.",
+                            "⏱️ Building detection timed out. Please try again or zoom in closer.",
                             "warning",
                         );
                         return;
@@ -6877,38 +7191,113 @@
                     throw fetchError;
                 }
 
-                const data = await response.json();
+                const rawText = await response.text();
+                let data = null;
+                try {
+                    data = rawText ? JSON.parse(rawText) : null;
+                } catch {
+                    data = null;
+                }
 
-                if (data.error) {
-                    if (data.error.includes("504") || data.error.includes("timeout")) {
-                        hideLoading();
+                if (!response.ok || (data && data.error)) {
+                    hideLoading();
+                    const errMsg = (data && data.error) || "";
+                    const lowerErr = errMsg.toLowerCase();
+
+                    if (response.status === 404 || !data) {
                         showStatus(
-                            "Server busy. Please try again or zoom in closer.",
+                            "⚠️ Building detection API unavailable. Run the Python server (server_local.py) to enable Overpass proxy.",
+                            "error",
+                        );
+                        return;
+                    }
+                    if (lowerErr.includes("too large")) {
+                        showStatus(
+                            "🔍 Map area is too large. Please zoom in closer to detect buildings.",
                             "warning",
                         );
                         return;
                     }
-                    throw new Error(data.error);
+                    if (lowerErr.includes("india")) {
+                        showStatus(
+                            "📍 Only India locations (lat 6–37°N, lon 68–97°E) are supported.",
+                            "warning",
+                        );
+                        return;
+                    }
+                    if (
+                        response.status === 429 ||
+                        response.status === 502 ||
+                        response.status === 503 ||
+                        response.status === 504 ||
+                        lowerErr.includes("timeout") ||
+                        lowerErr.includes("unavailable") ||
+                        lowerErr.includes("busy")
+                    ) {
+                        showStatus(
+                            "⏳ Building data service is busy. Please try again in a moment or zoom in closer.",
+                            "warning",
+                        );
+                        return;
+                    }
+
+                    showStatus(
+                        `❌ ${errMsg || `Building detection failed (HTTP ${response.status}).`}`,
+                        "error",
+                    );
+                    return;
                 }
 
                 if (!data.elements || data.elements.length === 0) {
                     hideLoading();
                     showStatus(
-                        "📍 No buildings found. Try zooming in closer or a different area.",
+                        "📍 No buildings found in this view. Try zooming in closer or panning to a residential/urban area.",
                         "warning",
                     );
                     return;
                 }
 
-                // Filter valid buildings with geometry
-                const buildings = data.elements.filter(
-                    (el) =>
-                        (el.type === "way" || el.type === "relation") &&
-                        el.geometry &&
-                        el.geometry.length >= 3,
-                );
+                // Parse valid buildings with safe polygon conversion
+                const parsedBuildings = [];
+                for (const el of data.elements) {
+                    const geom = extractBuildingGeometry(el);
+                    if (!geom) continue;
+                    try {
+                        const coords = geom.map((c) => [c.lon, c.lat]);
+                        if (
+                            coords[0][0] !== coords[coords.length - 1][0] ||
+                            coords[0][1] !== coords[coords.length - 1][1]
+                        ) {
+                            coords.push(coords[0]);
+                        }
+                        if (coords.length < 4) continue;
+                        const polygon = turf.polygon([coords]);
+                        const area = turf.area(polygon);
+                        if (!Number.isFinite(area) || area <= 0) continue;
+                        const centroid = turf.centroid(polygon);
 
-                if (buildings.length === 0) {
+                        const tags = el.tags || {};
+                        const buildingType = tags.building || "unknown";
+                        const name = tags.name || tags["addr:street"] || "";
+
+                        parsedBuildings.push({
+                            id: parsedBuildings.length + 1,
+                            element: el,
+                            coords: geom.map((c) => [c.lat, c.lon]),
+                            area: area,
+                            centroid: [
+                                centroid.geometry.coordinates[1],
+                                centroid.geometry.coordinates[0],
+                            ],
+                            type: buildingType,
+                            name: name,
+                        });
+                    } catch {
+                        // Skip malformed building geometry without aborting other results
+                    }
+                }
+
+                if (parsedBuildings.length === 0) {
                     hideLoading();
                     showStatus(
                         "📍 No valid building outlines found. Try a different area.",
@@ -6917,39 +7306,9 @@
                     return;
                 }
 
-                // Store buildings with calculated areas
-                detectedBuildings = buildings
-                    .map((building, index) => {
-                        const coords = building.geometry.map((c) => [c.lon, c.lat]);
-                        if (
-                            coords[0][0] !== coords[coords.length - 1][0] ||
-                            coords[0][1] !== coords[coords.length - 1][1]
-                        ) {
-                            coords.push(coords[0]);
-                        }
-                        const polygon = turf.polygon([coords]);
-                        const area = turf.area(polygon);
-                        const centroid = turf.centroid(polygon);
-
-                        // Get building info
-                        const tags = building.tags || {};
-                        const buildingType = tags.building || "unknown";
-                        const name = tags.name || tags["addr:street"] || "";
-
-                        return {
-                            id: index + 1,
-                            element: building,
-                            coords: building.geometry.map((c) => [c.lat, c.lon]),
-                            area: area,
-                            centroid: [
-                                centroid.geometry.coordinates[1],
-                                centroid.geometry.coordinates[0],
-                            ],
-                            type: buildingType,
-                            name: name,
-                        };
-                    })
-                    .sort((a, b) => b.area - a.area); // Sort by area (largest first)
+                detectedBuildings = parsedBuildings
+                    .sort((a, b) => b.area - a.area)
+                    .map((b, idx) => ({ ...b, id: idx + 1 }));
 
                 hideLoading();
 
@@ -6967,7 +7326,7 @@
             } catch (error) {
                 hideLoading();
                 showStatus(
-                    `❌ Building detection failed. Please try zooming in or drawing manually.`,
+                    `❌ Building detection failed: ${error?.message || "Please try zooming in or drawing manually."}`,
                     "error",
                 );
             }
@@ -7869,22 +8228,68 @@
             }
         }
 
-        function switchResultsTab(tabName) {
-            // Remove active class from all tabs and content
-            document
-                .querySelectorAll(".results-tab")
-                .forEach((tab) => tab.classList.remove("active"));
-            document
-                .querySelectorAll(".results-tab-content")
-                .forEach((content) => content.classList.remove("active"));
+        function switchResultsTab(tabName, selectedButton) {
+            const tabs = Array.from(
+                document.querySelectorAll(".results-tabs [role='tab']")
+            );
 
-            // Add active class to selected tab and content
-            event.target.closest(".results-tab").classList.add("active");
-            const contentId = "results-tab-" + tabName;
-            const content = document.getElementById(contentId);
-            if (content) content.classList.add("active");
+            const button = selectedButton ||
+                document.getElementById("results-tab-button-" + tabName);
+
+            if (!button || !tabs.includes(button)) return;
+
+            tabs.forEach((tab) => {
+                const selected = tab === button;
+                tab.classList.toggle("active", selected);
+                tab.setAttribute("aria-selected", String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+            });
+
+            document.querySelectorAll(".results-tab-content").forEach((panel) => {
+                const selected = panel.id === "results-tab-" + tabName;
+                panel.classList.toggle("active", selected);
+                panel.hidden = !selected;
+            });
         }
 
+        document.querySelectorAll(".results-tabs [role='tab']").forEach((tab) => {
+            tab.addEventListener("keydown", (event) => {
+                const tabs = Array.from(
+                    document.querySelectorAll(".results-tabs [role='tab']")
+                );
+
+                const index = tabs.indexOf(tab);
+                let nextIndex = index;
+
+                switch (event.key) {
+                    case "ArrowRight":
+                        nextIndex = (index + 1) % tabs.length;
+                        break;
+                    case "ArrowLeft":
+                        nextIndex = (index - 1 + tabs.length) % tabs.length;
+                        break;
+                    case "Home":
+                        nextIndex = 0;
+                        break;
+                    case "End":
+                        nextIndex = tabs.length - 1;
+                        break;
+                    default:
+                        return;
+                }
+
+                event.preventDefault();
+
+                const nextTab = tabs[nextIndex];
+                const nextTabName = nextTab.id.replace(
+                    "results-tab-button-",
+                    ""
+                );
+
+                switchResultsTab(nextTabName, nextTab);
+                nextTab.focus();
+            });
+        });
         // NASA POWER Data Functions
         async function loadNasaPowerData() {
             if (nasaPowerAllSkyData && nasaPowerClearSkyData) return;
@@ -8547,7 +8952,7 @@
                 const soilingFactor = 0.95; // 5% annual average for India (dust & pollution)
 
                 // Module degradation (first year)
-                const degradationFirstYear = calculateDegradedProduction(1, 1);
+                const degradationFirstYear = 0.98; // 2% first year, then 0.5%/year
 
                 // Calculate comprehensive performance ratio
                 const performanceRatio =
@@ -8560,18 +8965,37 @@
 
                 // Advanced tilt optimization for India (Delhi ~28.6°N latitude)
                 const optimalTilt = 28;
-                const userTilt =
-                    parseFloat(document.getElementById("panelTilt")?.value) ||
-                    optimalTilt;
+                const userTilt = Number.isFinite(currentTilt) ? currentTilt : optimalTilt;
                 const tiltDerating = calculateTiltDerating(userTilt, optimalTilt);
 
-                // Azimuth optimization (South-facing = 180° is optimal for India, being in the Northern Hemisphere)
-                const optimalAzimuth = 180; // True South
-                const userAzimuth = 180; // Assume optimal for now
-                const azimuthDeviation = Math.abs(userAzimuth - optimalAzimuth);
-                const azimuthLoss =
-                    azimuthDeviation > 45 ? 0.1 : (azimuthDeviation / 45) * 0.05;
-                const azimuthDerating = 1 - azimuthLoss;
+                // Roof azimuth: 180° (true south) is optimal in India and
+                // is still the default, so default results are unchanged.
+                // The loss model + sources (PVGIS / NREL PVWatts) live in
+                // azimuth.js. With multiple roof sections each section's
+                // own azimuth is area-weighted; otherwise the single
+                // azimuth control above applies. Monthly/annual energy
+                // below all multiply by this one factor, so dashboard,
+                // charts and finance stay consistent.
+                const azimuthDerating =
+                    roofSections.length > 0
+                        ? SolarPoleAzimuth.weightedAzimuthFactor(
+                              roofSections,
+                              userTilt,
+                          )
+                        : SolarPoleAzimuth.azimuthFactor(
+                              currentAzimuth,
+                              userTilt,
+                          );
+                lastAzimuthSummary = {
+                    azimuthDeg: currentAzimuth,
+                    label: SolarPoleAzimuth.compassLabel(currentAzimuth),
+                    factor: azimuthDerating,
+                    percentVsSouth: Math.round((azimuthDerating - 1) * 100),
+                    sections: roofSections.map((section) => ({
+                        area: section.area,
+                        azimuthDeg: section.azimuthDeg ?? 180,
+                    })),
+                };
 
                 _log("Advanced India Solar Calculation Factors:", {
                     panelEfficiency: `${(panelEfficiency * 100).toFixed(2)}%`,
@@ -8583,7 +9007,7 @@
                     degradation: `${(degradationFirstYear * 100).toFixed(1)}%`,
                     performanceRatio: `${(performanceRatio * 100).toFixed(1)}%`,
                     tiltDerating: `${(tiltDerating * 100).toFixed(1)}% (${userTilt}° tilt)`,
-                    azimuthDerating: `${(azimuthDerating * 100).toFixed(1)}%`,
+                    azimuthDerating: `${(azimuthDerating * 100).toFixed(1)}% (${currentAzimuth}° ${SolarPoleAzimuth.compassLabel(currentAzimuth)}${roofSections.length > 0 ? `, ${roofSections.length} sections area-weighted` : ""})`,
                     overallSystemEfficiency: `${(panelEfficiency * systemEfficiency * performanceRatio * tiltDerating * azimuthDerating * 100).toFixed(2)}%`,
                 });
 
@@ -8742,6 +9166,7 @@
 
                 // 5. Lifetime Analysis (25 years with realistic degradation)
                 const systemLifetimeYears = 25;
+                const annualDegradation = 0.005; // 0.5%/year (industry standard warranty guarantee)
                 const maintenanceEscalation = 0.02; // 2% annual maintenance cost increase
                 const baseMaintenanceCost = systemSizeKW * 800; // INR per kW per year
 
@@ -8751,18 +9176,18 @@
                 let totalDiscountedEnergy = 0; // For LCOE
                 const discountRate = 0.08; // 8% WACC (India market rate)
                 const inflationRate = 0.03; // 3% electricity price inflation (conservative)
+                let npv = -netCostINR;
                 const yearCashFlows = []; // For IRR
                 yearCashFlows.push(-netCostINR);
 
                 for (let year = 1; year <= systemLifetimeYears; year++) {
-                    // Annual production and savings already include the first-year loss.
-                    const degradationFactor = calculateDegradedProduction(1, year, 1);
+                    const degradationFactor = Math.pow(1 - annualDegradation, year - 1);
                     const inflationFactor = Math.pow(1 + inflationRate, year - 1);
                     const maintenanceCost =
                         baseMaintenanceCost *
                         Math.pow(1 + maintenanceEscalation, year - 1);
 
-                    const yearEnergy = annualProduction * degradationFactor;
+                    const yearEnergy = calculateDegradedProduction(annualProduction, year, 1);
                     const yearSavings =
                         annualSavingsINR * degradationFactor * inflationFactor;
                     const yearCashFlow = yearSavings - maintenanceCost;
@@ -8783,6 +9208,8 @@
                         yearEnergy / Math.pow(1 + discountRate, year);
                 }
 
+                npv = calculateNPV(yearCashFlows, discountRate);
+
                 const totalMaintenanceCost25 = Array.from(
                     { length: systemLifetimeYears },
                     (_, i) =>
@@ -8794,7 +9221,6 @@
 
                 // 6. LCOE — Levelized Cost of Energy (INR/kWh)
                 const lcoe = calculateLCOE(totalDiscountedCosts, totalDiscountedEnergy);
-                const npv = calculateNPV(yearCashFlows, discountRate);
 
                 // 7. IRR — Internal Rate of Return (Newton-Raphson method)
                 const irr = calcIRR(yearCashFlows, 0.1);
@@ -8980,6 +9406,8 @@
                     coveragePercent,
                     tempDeratingPercent: tempDerating,
                     annualSavingsINR,
+                    roofAzimuthDeg: currentAzimuth,
+                    azimuthPercentVsSouth: lastAzimuthSummary.percentVsSouth,
                 });
 
                 showStatus("✅ Analysis complete!", "success");
@@ -9795,6 +10223,8 @@ ${systemContext}`,
             if (tiltValue) tiltValue.textContent = `${optimalTilt}°`;
             if (optimalHint)
                 optimalHint.textContent = `Optimal: ${optimalTilt}° (100% efficiency)`;
+            // Sync the azimuth hint/preset with the initial tilt.
+            updateAzimuth(currentAzimuth);
         }
 
         // ============================================
@@ -9994,6 +10424,10 @@ ${systemContext}`,
                 layer: sectionLayer,
                 points: [...roofPoints],
                 area: area,
+                // Each section keeps the direction/tilt chosen when it
+                // was saved; editable per section in the list below.
+                azimuthDeg: currentAzimuth,
+                tiltDeg: currentTilt,
             });
 
             updateRoofSectionsList();
@@ -10020,11 +10454,33 @@ ${systemContext}`,
             const totalArea = roofSections.reduce((sum, s) => sum + s.area, 0);
             totalEl.textContent = `Total: ${totalArea.toFixed(1)} m²`;
 
+            const presetOptions = (selected) =>
+                (selected % 45 === 0
+                    ? []
+                    : [[selected, SolarPoleAzimuth.compassLabel(selected)]])
+                    .concat([
+                    [0, "N"],
+                    [45, "NE"],
+                    [90, "E"],
+                    [135, "SE"],
+                    [180, "S"],
+                    [225, "SW"],
+                    [270, "W"],
+                    [315, "NW"],
+                ])
+                    .map(
+                        ([deg, label]) =>
+                            `<option value="${deg}"${deg === selected ? " selected" : ""}>${label} ${deg}°</option>`,
+                    )
+                    .join("");
             listEl.innerHTML = roofSections
                 .map(
                     (section, i) => `
                 <div class="roof-section-item">
                     <span><i class="fas fa-home" style="color: var(--primary); margin-right: 6px;"></i> Section ${i + 1}: ${section.area.toFixed(1)} m²</span>
+                    <select aria-label="Section ${i + 1} roof direction" onchange="updateRoofSectionAzimuth(${section.id}, this.value)" style="padding: 4px;">
+                        ${presetOptions(section.azimuthDeg ?? 180)}
+                    </select>
                     <button onclick="removeRoofSection(${section.id})" style="background: transparent; border: none; color: var(--error); cursor: pointer;">
                         <i class="fas fa-times"></i>
                     </button>
@@ -10032,6 +10488,18 @@ ${systemContext}`,
             `,
                 )
                 .join("");
+        }
+
+        function updateRoofSectionAzimuth(id, value) {
+            const section = roofSections.find((s) => s.id === id);
+            if (!section) return;
+            section.azimuthDeg = Math.round(
+                SolarPoleAzimuth.normalizeAzimuthDeg(value),
+            ) % 360;
+            showStatus(
+                `Section direction set to ${section.azimuthDeg}° (${SolarPoleAzimuth.compassLabel(section.azimuthDeg)}) — recalculate to update results`,
+                "info",
+            );
         }
 
         function removeRoofSection(id) {
@@ -10224,6 +10692,27 @@ ${systemContext}`,
                 doc.text(`${sizing.panelWattage}W`, col1, yPos + 28);
 
                 doc.setFont("helvetica", "normal");
+                doc.text("Roof Direction:", col3, yPos + 22);
+                doc.setFont("helvetica", "bold");
+                const pdfAzimuth = lastAzimuthSummary || {
+                    azimuthDeg: currentAzimuth,
+                    label: SolarPoleAzimuth.compassLabel(currentAzimuth),
+                    percentVsSouth: SolarPoleAzimuth.azimuthPercentVsSouth(
+                        currentAzimuth,
+                        currentTilt,
+                    ),
+                };
+                // In multi-roof mode the factor is area-weighted across
+                // sections, so naming one direction would mislead.
+                doc.text(
+                    pdfAzimuth.sections && pdfAzimuth.sections.length > 1
+                        ? `${pdfAzimuth.sections.length} sections (${pdfAzimuth.percentVsSouth}% vs south)`
+                        : `${pdfAzimuth.azimuthDeg}° ${pdfAzimuth.label} (${pdfAzimuth.percentVsSouth}% vs south)`,
+                    col3,
+                    yPos + 28,
+                );
+
+                doc.setFont("helvetica", "normal");
                 doc.text("Roof Coverage:", col2, yPos + 22);
                 const coverage = (
                     ((currentPanelCount * 2.0) / roofArea) *
@@ -10238,8 +10727,13 @@ ${systemContext}`,
                 ensureSpace(40);
                 sectionTitle("Energy Production");
 
-                // Calculate production
-                const annualProduction = sizing.systemSizeKW * 1500; // India average
+                // Calculate production (India average, adjusted for roof
+                // direction so the PDF moves with the dashboard)
+                const pdfAzimuthFactor = lastAzimuthSummary
+                    ? lastAzimuthSummary.factor
+                    : SolarPoleAzimuth.azimuthFactor(currentAzimuth, currentTilt);
+                const annualProduction =
+                    sizing.systemSizeKW * 1500 * pdfAzimuthFactor;
                 const monthlyAvg = annualProduction / 12;
                 const dailyAvg = annualProduction / 365;
 

@@ -26,19 +26,34 @@
 
 ## 📖 Table of Contents
 
-- [Why SolarPole?](#-why-solarpole)
-- [Features](#-features)
-- [How It Works](#-how-it-works)
-- [Calculation Model & Assumptions](#-calculation-model--assumptions)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Configuration](#-configuration)
-- [Roadmap](#-roadmap)
-- [Contributing](#-contributing)
-- [Limitations & Responsible Use](#-limitations--responsible-use)
-- [License](#-license)
-- [Acknowledgements](#-acknowledgements)
+- [☀️ SolarPole](#️-solarpole)
+    - [AI-powered rooftop solar analysis for India](#ai-powered-rooftop-solar-analysis-for-india)
+  - [📖 Table of Contents](#-table-of-contents)
+  - [🌍 Why SolarPole?](#-why-solarpole)
+  - [✨ Features](#-features)
+    - [🗺️ Roof \& site setup](#️-roof--site-setup)
+    - [⚡ Energy \& weather](#-energy--weather)
+    - [💰 Financial analysis](#-financial-analysis)
+    - [🌱 Environmental impact](#-environmental-impact)
+    - [🤖 AI consultant](#-ai-consultant)
+    - [📄 Reports](#-reports)
+    - [📷 Screenshots](#-screenshots)
+    - [🌐 Languages](#-languages)
+  - [⚙️ Calculation Model \& Assumptions](#️-calculation-model--assumptions)
+  - [🛠️ Tech Stack](#️-tech-stack)
+  - [📁 Project Structure](#-project-structure)
+  - [🚀 Getting Started](#-getting-started)
+    - [Prerequisites](#prerequisites)
+    - [Option 1 — Run the full app locally (recommended)](#option-1--run-the-full-app-locally-recommended)
+    - [Option 2 — Work on the landing page (React + Vite)](#option-2--work-on-the-landing-page-react--vite)
+    - [Deploying to Vercel](#deploying-to-vercel)
+  - [🔐 Configuration](#-configuration)
+  - [🗺️ Roadmap](#️-roadmap)
+  - [🤝 Contributing](#-contributing)
+    - [Reporting bugs](#reporting-bugs)
+  - [⚠️ Limitations \& Responsible Use](#️-limitations--responsible-use)
+  - [📄 License](#-license)
+  - [🙌 Acknowledgements](#-acknowledgements)
 
 ## 🌍 Why SolarPole?
 
@@ -57,6 +72,7 @@ SolarPole gives a **fast, free, data-backed first answer**. It combines satellit
 - **Obstacle marking** (water tanks, stair-cases, etc.) so panels are not placed on them
 - **Automatic panel layout** with rotation optimisation to fit as many panels as possible
 - **Tilt control** with an optimal-tilt hint based on latitude
+- **Roof azimuth control** (slider, numeric input and S/SE/SW/E/W/N presets, default due south) with a per-section direction in multi-roof mode and the yield difference vs due south shown live
 - **Location search** (Nominatim geocoding) and "locate me"
 - **Nearby-building shading** analysis
 
@@ -82,10 +98,18 @@ SolarPole gives a **fast, free, data-backed first answer**. It combines satellit
 ### 📄 Reports
 - One-click **PDF report** export (jsPDF + html2canvas)
 
+<<<<<<< HEAD
 
 ### 📷 Screenshots
 
 
+=======
+### 🌐 Languages
+- Switch between **English and Hindi** from the language selector; the preference is saved across navigation.
+
+<!--
+📸 Add screenshots here once you have them, for example:
+>>>>>>> pr-9
 
 <p align="center">
 
@@ -156,7 +180,7 @@ All assumptions live in code as named constants so they can be reviewed and impr
 | System cost | ₹48 per watt (all-in) |
 | System losses | 92 % system efficiency, 1.5 % shading loss |
 | Degradation | 2 % in year 1, then 0.5 %/year |
-| Tilt / azimuth | Optimal tilt ≈ latitude (0.4 % loss per degree off); azimuth assumed true south |
+| Tilt / azimuth | Optimal tilt ≈ latitude (0.4 % loss per degree off); azimuth default true south (180°), loss vs south from a tilt-aware lookup in [`frontend/azimuth.js`](frontend/azimuth.js) based on [PVGIS](https://re.jrc.ec.europa.eu/pvg_tools/en/) / [NREL PVWatts](https://pvwatts.nlr.gov/downloads/pvwattsv5.pdf) orientation data (at 25° tilt: SE/SW ≈ 95 % of south, E/W ≈ 83 %, north ≈ 62 %; smaller losses at low tilt) |
 | Tariff | Tiered slabs (₹3.0 / 4.5 / 6.5 / 8.0 per unit, Delhi reference) |
 | Net-metering export credit | ₹3.5 / kWh |
 | Default household usage | 6,000 kWh / year |
@@ -275,7 +299,7 @@ Ideas where help is especially welcome. Items are grouped by difficulty.
 **🟡 Intermediate**
 - [ ] State-wise electricity tariffs and net-metering rules (currently a Delhi reference)
 - [ ] Make assumptions (cost per watt, tariff, usage, discount rate) editable in the UI
-- [ ] Let users choose roof azimuth instead of assuming true south
+- [x] Let users choose roof azimuth instead of assuming true south
 - [ ] Show a transparent step-by-step calculation breakdown
 - [ ] Keep emission-factor and result values consistent between the dashboard and PDF report
 - [ ] Add a free, openly licensed satellite-imagery option as an alternative base layer
@@ -289,6 +313,18 @@ Ideas where help is especially welcome. Items are grouped by difficulty.
 - [ ] Automated CI (lint, tests, build) via GitHub Actions
 
 ## 🤝 Contributing
+## 🤝 Contributing
+
+[📖 Read the Contributing Guidelines](CONTRIBUTING.md)
+
+[📜 Code of Conduct](CODE_OF_CONDUCT.md)
+
+
+
+
+[📖 Read the Contributing Guidelines](CONTRIBUTING.md)
+
+[📜 Code of Conduct](CODE_OF_CONDUCT.md)
 
 Contributions of all kinds are welcome — code, bug reports, documentation, translations, data improvements and ideas.
 
@@ -315,7 +351,7 @@ SolarPole provides **preliminary estimates for awareness and exploration**. Real
 
 - Coverage is limited to **India**
 - Tariffs, costs and export rates are **simplified defaults**, not live prices
-- Roof azimuth is assumed to be true south; shading analysis is simplified
+- Roof azimuth uses a simplified tilt-aware loss lookup (PVGIS/PVWatts-based, east/west treated symmetrically) rather than an hourly site simulation; shading analysis is simplified
 - Roof area from drawn polygons and OpenStreetMap footprints can differ from reality
 
 **Always get a professional site survey and a formal quote before making an installation or investment decision.**
