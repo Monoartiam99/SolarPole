@@ -8849,7 +8849,13 @@
                 }
                 rate = newRate;
             }
-            return isFinite(rate) && rate > -1 ? rate : 0;
+            if (!Number.isFinite(rate) || rate <= -1) return 0;
+            const residual = calculateNPV(cashFlows, rate);
+            const scale = cashFlows.reduce(
+                (max, flow) => Math.max(max, Math.abs(flow)), 1,
+            );
+            return Number.isFinite(residual) && Math.abs(residual) <= 1e-7 * scale
+                ? rate : 0;
         }
         // END SOLAR MATH
 

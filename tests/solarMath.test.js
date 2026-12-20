@@ -56,6 +56,10 @@ describe('NPV and IRR', () => {
     expect(math.calcIRR([-100, 80])).toBeCloseTo(-0.2, 7);
   });
 
+  it('rejects a finite rate that does not satisfy the NPV equation', () => {
+    expect(math.calcIRR([609, 722, 609, -140])).toBe(0);
+  });
+
   it('handles all-negative cash flows', () => {
     // At 10%, -100 - 11 / 1.1 = -110. With no inflow, IRR has no root.
     expect(math.calculateNPV([-100, -11], 0.1)).toBeCloseTo(-110);
