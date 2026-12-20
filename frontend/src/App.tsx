@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 // @ts-ignore
 import logoImg from './assets/images/logo.png';
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { flushSync } from "react-dom";
 
@@ -34,6 +35,8 @@ import {
   Leaf,
   DollarSign
 } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 // Custom types for Calculator and Analytics
 interface Testimonial {
@@ -82,6 +85,7 @@ export default function App() {
     document.title = language === 'hi'
       ? translations[currentTitle] ?? currentTitle
       : reverseTranslations[currentTitle] ?? currentTitle;
+    const selfMutationNodes = new WeakSet<Node>();
     const applyTranslations = (root: Node = document.body) => {
       if (root.nodeType === Node.TEXT_NODE) {
         const textNode = root as Text;
@@ -93,6 +97,7 @@ export default function App() {
         if (translatedText) {
           const leadingWhitespace = currentText.match(/^\s*/)?.[0] ?? '';
           const trailingWhitespace = currentText.match(/\s*$/)?.[0] ?? '';
+          selfMutationNodes.add(textNode);
           textNode.textContent = `${leadingWhitespace}${translatedText}${trailingWhitespace}`;
         }
         return;
@@ -123,6 +128,7 @@ export default function App() {
         if (translatedText) {
           const leadingWhitespace = currentText.match(/^\s*/)?.[0] ?? '';
           const trailingWhitespace = currentText.match(/\s*$/)?.[0] ?? '';
+          selfMutationNodes.add(textNode);
           textNode.textContent = `${leadingWhitespace}${translatedText}${trailingWhitespace}`;
         }
       }
@@ -130,10 +136,18 @@ export default function App() {
 
     applyTranslations();
     const observer = new MutationObserver((records) => {
+      const ignoredNodes = new Set<Node>();
       for (const record of records) {
-        if (record.type === 'characterData') applyTranslations(record.target);
+        if (record.type === 'characterData') {
+          if (selfMutationNodes.has(record.target)) {
+            ignoredNodes.add(record.target);
+            continue;
+          }
+          applyTranslations(record.target);
+        }
         record.addedNodes.forEach(applyTranslations);
       }
+      ignoredNodes.forEach((node) => selfMutationNodes.delete(node));
     });
     observer.observe(document.body, { childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
@@ -207,6 +221,80 @@ const toggleTheme = () => {
   const howItWorksRef = useRef<HTMLDivElement>(null);
   const analyticsRef = useRef<HTMLDivElement>(null);
   const testimonialsRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const context = gsap.context(() => {
+      gsap.timeline({ defaults: { ease: 'power3.out' } })
+        .from('[data-gsap="hero-eyebrow"]', { opacity: 0, y: 18, duration: 0.65 })
+        .from('[data-gsap="hero-title"]', { opacity: 0, y: 28, duration: 0.9 }, '-=0.35')
+        .from('[data-gsap="hero-description"]', { opacity: 0, y: 22, duration: 0.7 }, '-=0.55')
+        .from('[data-gsap="hero-actions"]', { opacity: 0, y: 18, duration: 0.65 }, '-=0.45')
+        .from('[data-gsap="hero-metrics"]', { opacity: 0, y: 24, duration: 0.8 }, '-=0.35');
+
+      gsap.to('[data-gsap="hero-orb"]', {
+        xPercent: 12,
+        yPercent: 18,
+        scale: 1.15,
+        duration: 7,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
+
+      const progressBar = pageRef.current?.querySelector<HTMLElement>('[data-gsap-progress]');
+      if (progressBar) {
+        ScrollTrigger.create({
+          trigger: document.body,
+          start: 'top top',
+          end: 'max',
+          onUpdate: (self) => {
+            progressBar.style.transform = `scaleX(${self.progress})`;
+          },
+        });
+      }
+
+      gsap.utils.toArray<HTMLElement>('[data-gsap-section]').forEach((section) => {
+        const revealTargets = section.querySelectorAll<HTMLElement>('[data-gsap-reveal]');
+        const cardTargets = section.querySelectorAll<HTMLElement>('[data-gsap-card]');
+
+        if (revealTargets.length) {
+          gsap.from(revealTargets, {
+            opacity: 0,
+            y: 45,
+            duration: 0.85,
+            stagger: 0.12,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 82%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (cardTargets.length) {
+          gsap.from(cardTargets, {
+            opacity: 0,
+            y: 55,
+            scale: 0.96,
+            duration: 0.75,
+            stagger: 0.11,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 78%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      });
+    }, pageRef);
+
+    return () => context.revert();
+  }, []);
 
   const scrollToSection = (ref: RefObject<HTMLDivElement | null>) => {
     setMobileMenuOpen(false);
@@ -345,7 +433,13 @@ const toggleTheme = () => {
   return (
     
     
-    <div className="relative w-full min-h-screen bg-[#060913] text-white overflow-x-hidden">
+    <div ref={pageRef} className="relative w-full min-h-screen bg-[#060913] text-white overflow-x-hidden">
+
+      <div
+        data-gsap-progress
+        className="fixed top-0 left-0 right-0 h-[2px] origin-left z-[100] bg-linear-to-r from-amber-400 via-yellow-300 to-emerald-400"
+        style={{ transform: 'scaleX(0)' }}
+      />
 
 
 
@@ -461,7 +555,7 @@ const toggleTheme = () => {
         <div className="blur-overlay blur-overlay-bottom" />
 
         {/* Glowing Orbs */}
-        <div className="absolute top-[10%] left-[20%] w-120 h-120 rounded-full bg-amber-500/5 blur-[120px] animate-pulse z-20" style={{ animationDuration: '8s' }} />
+        <div data-gsap="hero-orb" className="absolute top-[10%] left-[20%] w-120 h-120 rounded-full bg-amber-500/5 blur-[120px] animate-pulse z-20" style={{ animationDuration: '8s' }} />
         <div className="absolute top-[40%] right-[10%] w-140 h-140 rounded-full bg-amber-600/5 blur-[150px] animate-pulse z-20" style={{ animationDuration: '12s' }} />
         <div className="absolute bottom-[10%] left-[15%] w-100 h-100 rounded-full bg-emerald-500/5 blur-[100px] animate-pulse z-20" style={{ animationDuration: '10s' }} />
 
@@ -481,7 +575,10 @@ const toggleTheme = () => {
             <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.25)] group-hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] group-hover:scale-105 transition-all overflow-hidden p-0.5">
               <img src={logoImg} alt="SolarPole logo" className="w-full h-full object-contain rounded-lg" referrerPolicy="no-referrer" />
             </div>
-            <span className={`text-xl font-bold tracking-tight  transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"}`}>
+            <span
+              className={`text-xl font-bold tracking-tight transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"}`}
+              style={{ fontFamily: '"Historica"' }}
+            >
               Solar<span className="text-transparent bg-clip-text bg-linear-to-r from-amber-500 to-yellow-400">Pole</span>
             </span>
           </div>
@@ -695,9 +792,7 @@ const toggleTheme = () => {
       {/* Hero Section */}
       <header className="relative z-10 flex flex-col items-center text-center pt-20 sm:pt-28 md:pt-36 px-4 sm:px-6">
         <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          data-gsap="hero-eyebrow"
           className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/20 text-amber-400 text-xs font-semibold tracking-wider uppercase mb-6"
         >
           <Zap className="w-3.5 h-3.5" />
@@ -705,9 +800,7 @@ const toggleTheme = () => {
         </motion.div>
 
         <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.1 }}
+          data-gsap="hero-title"
           className="font-normal leading-[0.95] text-slate-100 text-[2.5rem] sm:text-5xl md:text-6xl lg:text-[5rem] xl:text-[5.5rem] max-w-5xl"
           style={{
             fontFamily: '"Machina", "Neue Haas Grotesk Text Pro", "Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -722,9 +815,7 @@ const toggleTheme = () => {
         </motion.h1>
 
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.2 }}
+          data-gsap="hero-description"
           //className="mt-6 sm:mt-8 w-full max-w-3xl mx-auto whitespace-normal wrap-break-word text-center bg-slate-900/25 backdrop-blur-sm border border-slate-800 rounded-full px-6 py-4"
           className="mt-6 sm:mt-8 text-slate-200 text-base sm:text-lg md:text-xl leading-relaxed max-w-2xl px-2"
         >
@@ -733,9 +824,7 @@ const toggleTheme = () => {
 
         {/* Visual Call To Action Elements */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.3 }}
+          data-gsap="hero-actions"
           className="mt-10 sm:mt-12 flex flex-col sm:flex-row items-center justify-center gap-4 w-full px-4"
         >
           <button
@@ -757,9 +846,7 @@ const toggleTheme = () => {
 
         {/* Floating Metrics Badge Row */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 0.5 }}
+          data-gsap="hero-metrics"
           className="mt-16 sm:mt-24 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl w-full border-y border-slate-850 py-8 text-center"
         >
           <div>
@@ -785,13 +872,16 @@ const toggleTheme = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-24 sm:pt-32">
 
         {/* Features Section */}
-        <section id="features" ref={featuresRef} className="scroll-mt-24 mb-32">
-          <div className="text-center max-w-3xl mx-auto mb-16">
+        <section id="features" ref={featuresRef} data-gsap-section className="scroll-mt-24 mb-32">
+          <div data-gsap-reveal className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-xs font-mono uppercase tracking-[0.25em] text-amber-500 mb-3">Intelligent Infrastructure</h2>
             <p className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
               A premium, telemetry-aligned solar management suite.
             </p>
-            <p className="mt-4 text-slate-400 text-sm sm:text-base">
+            <p
+              className="mt-4 text-slate-400 text-sm sm:text-base"
+              style={{ fontFamily: '"Aeonik"' }}
+            >
               Harness cutting-edge computing modules designed to align real-time weather telemetry, grid pricing signals, and optimal energy retention.
             </p>
           </div>
@@ -800,6 +890,7 @@ const toggleTheme = () => {
             {features.map((feat, idx) => (
               <div
                 key={idx}
+                data-gsap-card
                 className="group relative p-6 rounded-2xl bg-slate-900/40 border border-slate-800/60 hover:border-amber-500/30 transition-all duration-300 hover:shadow-[0_0_30px_rgba(245,158,11,0.05)] overflow-hidden"
               >
                 {/* Decorative background visual accent */}
@@ -821,8 +912,8 @@ const toggleTheme = () => {
         </section>
 
         {/* How It Works Section */}
-        <section id="how-it-works" ref={howItWorksRef} className="scroll-mt-24 mb-32">
-          <div className={`p-8 sm:p-12 rounded-3xl relative overflow-hidden transition-all duration-300 border ${isDayMode
+        <section id="how-it-works" ref={howItWorksRef} data-gsap-section className="scroll-mt-24 mb-32">
+          <div data-gsap-reveal className={`p-8 sm:p-12 rounded-3xl relative overflow-hidden transition-all duration-300 border ${isDayMode
             ? "bg-white/40 backdrop-blur-md border-slate-200 shadow-md"
             : "bg-slate-900/30 border-slate-850"
             }`}>
@@ -832,7 +923,7 @@ const toggleTheme = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
               {/* Left text description */}
-              <div className="lg:col-span-5 text-left">
+              <div data-gsap-reveal className="lg:col-span-5 text-left">
                 <span className="text-xs font-mono uppercase tracking-[0.25em] text-amber-500 block mb-3">Core Workflow</span>
                 <h3 className={`text-3xl sm:text-4xl font-bold tracking-tight mb-6 transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"}`}>
                   Interactive Telemetry Execution Model
@@ -881,7 +972,7 @@ const toggleTheme = () => {
               </div>
 
               {/* Right column interactive simulator */}
-              <div className="lg:col-span-7 w-full">
+              <div data-gsap-reveal className="lg:col-span-7 w-full">
                 <div className={`rounded-2xl p-6 sm:p-8 text-left relative overflow-hidden transition-all duration-300 border ${isDayMode
                   ? "bg-white/80 backdrop-blur-md border-slate-200 shadow-md"
                   : "bg-[#03050a] border border-slate-800/80 shadow-2xl"
@@ -987,8 +1078,8 @@ const toggleTheme = () => {
         </section>
 
         {/* Analytics & Seasonal Output Graphs */}
-        <section id="analytics" ref={analyticsRef} className="scroll-mt-24 mb-32">
-          <div className="text-center max-w-3xl mx-auto mb-16">
+        <section id="analytics" ref={analyticsRef} data-gsap-section className="scroll-mt-24 mb-32">
+          <div data-gsap-reveal className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-xs font-mono uppercase tracking-[0.25em] text-amber-500 mb-3">Live Performance Metrics</h2>
             <p className={`text-3xl sm:text-4xl font-bold tracking-tight transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"}`}>
               Photovoltaic Output Tracking & Analytics
@@ -1182,8 +1273,8 @@ const toggleTheme = () => {
         </section>
 
         {/* Reviews Section / Enterprise Testimonials */}
-        <section id="testimonials" ref={testimonialsRef} className="scroll-mt-24 mb-32">
-          <div className="text-center max-w-3xl mx-auto mb-16">
+        <section id="testimonials" ref={testimonialsRef} data-gsap-section className="scroll-mt-24 mb-32">
+          <div data-gsap-reveal className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-xs font-mono uppercase tracking-[0.25em] text-amber-500 mb-3">Enterprise Feedback</h2>
             <p className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
               A trusted framework for operational grid transformations
@@ -1197,6 +1288,7 @@ const toggleTheme = () => {
             {testimonials.map((test, idx) => (
               <div
                 key={idx}
+                data-gsap-card
                 className="p-6 sm:p-8 rounded-2xl bg-slate-900/25 border border-slate-850 relative flex flex-col justify-between hover:border-slate-800 transition-colors"
               >
                 <div>
@@ -1230,7 +1322,7 @@ const toggleTheme = () => {
         </section>
 
         {/* Dynamic FAQ / Info segment */}
-        <section className="mb-32">
+        <section data-gsap-section className="mb-32">
           <div className={`max-w-4xl mx-auto p-8 sm:p-12 rounded-3xl text-left relative overflow-hidden transition-all duration-300 border ${isDayMode
             ? "bg-white/40 backdrop-blur-md border-slate-200 shadow-md"
             : "bg-linear-to-tr from-slate-950 to-slate-900 border-slate-850"
@@ -1246,8 +1338,11 @@ const toggleTheme = () => {
                 }`}>Understanding Solar Energy Arbitrage</h3>
             </div>
 
-            <p className={`text-sm leading-relaxed mb-6 transition-colors duration-300 ${isDayMode ? "text-slate-700 font-medium" : "text-slate-400"
-              }`}>
+            <p
+              className={`text-sm leading-relaxed mb-6 transition-colors duration-300 ${isDayMode ? "text-slate-700 font-medium" : "text-slate-400"
+                }`}
+              style={{ fontFamily: '"Aeonik"' }}
+            >
               Most standard systems waste excess generation because the storage cells reach capacity before peak afternoon production stops. SolarPole's V3 integration system links your battery metrics to local grid pricing charts. When the municipality experiences peak loading spikes, SolarPole automatically dispatches surplus reserves back into the grid, turning a traditional solar overhead setup into a profitable micro-utility node.
             </p>
 
@@ -1284,8 +1379,11 @@ const toggleTheme = () => {
             <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center overflow-hidden p-0.5 shadow-sm border border-slate-100">
               <img src={logoImg} alt="SolarPole logo" className="w-full h-full object-contain rounded-md" referrerPolicy="no-referrer" />
             </div>
-            <span className={`text-lg font-bold tracking-tight font-sans transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"
-              }`}>
+            <span
+              className={`text-lg font-bold tracking-tight transition-colors duration-300 ${isDayMode ? "text-slate-900" : "text-white"
+                }`}
+              style={{ fontFamily: '"Historica"' }}
+            >
               Solar<span className="text-transparent bg-clip-text bg-linear-to-r from-amber-500 to-yellow-400">Pole</span>
             </span>
           </div>
