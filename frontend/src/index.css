@@ -8,8 +8,15 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "aeonik";
-  src: url("./fonts/aeonik.otf") format("opentype");
+  font-family: "Historica";
+  src: url("./fonts/historica.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Aeonik";
+  src: url("./fonts/Aeonik.otf") format("opentype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -37,8 +44,21 @@ html, body, #root {
   margin: 0;
   background-color: #060913;
   color: #f8fafc;
-  font-family: "Machina";
+  font-family: "Aeonik";
    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: "Machina";
+}
+
+p {
+  font-family: "Historica";
 }
 
 /* Custom premium scrollbar */
