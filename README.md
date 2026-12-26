@@ -279,6 +279,33 @@ npm run lint       # TypeScript type-check
 
 The root `api/*.py` files are Vercel entry-point adapters to the implementations in `backend/api/`. Vercel's default root-level build and function discovery are retained. Set `GROQ_API_KEY` in **Project → Settings → Environment Variables**.
 
+## 💾 Save, load & share a project
+
+The calculator can save an analysis and reopen it later — no account, nothing uploaded:
+
+- **Save project** downloads a `solarpole-project.json` file; **Open project** loads one back.
+- **Share link** copies a URL with the project deflated + base64url-encoded in the `#p=` fragment (never sent to a server). Very detailed roofs fall back to the file download.
+- The session **autosaves** to `localStorage` (`solarpole.autosave.v1`) and offers to restore on reload; **Clear saved** deletes it.
+
+⚠️ Project files and share links contain the roof location — only send them to people you trust.
+
+Format (version 1, inputs only — results are recomputed on load):
+
+```json
+{
+  "app": "SolarPole",
+  "schemaVersion": 1,
+  "savedAt": "2026-12-07T12:00:00Z",
+  "location": { "lat": 28.61394, "lng": 77.20901 },
+  "roof": [[28.614, 77.209], [28.614, 77.2092], [28.6138, 77.2092]],
+  "roofSections": [{ "polygon": [[28.614, 77.209]], "tiltDeg": 28, "azimuthDeg": 180 }],
+  "obstacles": [{ "lat": 28.6139, "lng": 77.2091, "radius": 1.5, "type": "AC Unit" }],
+  "settings": { "tiltDeg": 28, "azimuthDeg": 180, "panelCount": 12, "manualRoofArea": null }
+}
+```
+
+Imports are validated as untrusted input (app/version check, India bounding box, 500-vertex and 256 KB caps, unknown fields ignored) in `frontend/project-state.js`, covered by `node --test frontend/project-state.test.cjs`.
+
 ## 🔐 Configuration
 
 | Variable | Required | Description |
