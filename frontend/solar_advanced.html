@@ -8787,6 +8787,78 @@
                 metricEnergy.textContent = `${gridOffset.toFixed(0)}%`;
         }
 
+        // BEGIN SOLAR MATH
+        function calculateTiltDerating(tilt, optimalTilt = 28) {
+            return Math.max(0.87, 1 - Math.abs(tilt - optimalTilt) * 0.004);
+        }
+
+        function calculateAnnualTariffCost(annualKWh) {
+            const monthly = annualKWh / 12;
+            let cost = 0;
+            if (monthly <= 200) {
+                cost = monthly * 3.0;
+            } else if (monthly <= 400) {
+                cost = 200 * 3.0 + (monthly - 200) * 4.5;
+            } else if (monthly <= 800) {
+                cost = 200 * 3.0 + 200 * 4.5 + (monthly - 400) * 6.5;
+            } else {
+                cost = 200 * 3.0 + 200 * 4.5 + 400 * 6.5 + (monthly - 800) * 8.0;
+            }
+            return cost * 12;
+        }
+
+        function calculateBlendedTariffRate(annualKWh) {
+            return annualKWh === 0 ? 0 : calculateAnnualTariffCost(annualKWh) / annualKWh;
+        }
+
+        function calculateDegradedProduction(production, year, firstYearFactor = 0.98) {
+            return production * firstYearFactor * Math.pow(0.995, year - 1);
+        }
+
+        function calculateNPV(cashFlows, discountRate) {
+            return cashFlows.reduce(
+                (total, flow, year) => total + flow / Math.pow(1 + discountRate, year),
+                0,
+            );
+        }
+
+        function calculateLCOE(discountedCosts, discountedEnergy) {
+            return discountedEnergy > 0 ? discountedCosts / discountedEnergy : 0;
+        }
+
+        function calcIRR(cashFlows, guess = 0.1) {
+            // Both signs are required for a finite IRR.
+            if (!cashFlows.some(value => value < 0) || !cashFlows.some(value => value > 0)) {
+                return 0;
+            }
+            let rate = guess;
+            for (let iter = 0; iter < 100; iter++) {
+                let npvCalc = 0,
+                    dnpv = 0;
+                for (let t = 0; t < cashFlows.length; t++) {
+                    const factor = Math.pow(1 + rate, t);
+                    npvCalc += cashFlows[t] / factor;
+                    if (t > 0)
+                        dnpv -= (t * cashFlows[t]) / Math.pow(1 + rate, t + 1);
+                }
+                if (Math.abs(dnpv) < 1e-10) break;
+                const newRate = rate - npvCalc / dnpv;
+                if (Math.abs(newRate - rate) < 1e-7) {
+                    rate = newRate;
+                    break;
+                }
+                rate = newRate;
+            }
+            if (!Number.isFinite(rate) || rate <= -1) return 0;
+            const residual = calculateNPV(cashFlows, rate);
+            const scale = cashFlows.reduce(
+                (max, flow) => Math.max(max, Math.abs(flow)), 1,
+            );
+            return Number.isFinite(residual) && Math.abs(residual) <= 1e-7 * scale
+                ? rate : 0;
+        }
+        // END SOLAR MATH
+
         async function calculateSolar() {
             if (isCalculating) return; // prevent concurrent runs
             if (roofArea === 0) {
@@ -8900,9 +8972,7 @@
                 // Advanced tilt optimization for India (Delhi ~28.6°N latitude)
                 const optimalTilt = 28;
                 const userTilt = Number.isFinite(currentTilt) ? currentTilt : optimalTilt;
-                const tiltDeviation = Math.abs(userTilt - optimalTilt);
-                const tiltLoss = tiltDeviation * 0.004; // 0.4% per degree (more accurate)
-                const tiltDerating = Math.max(0.87, 1 - tiltLoss);
+                const tiltDerating = calculateTiltDerating(userTilt, optimalTilt);
 
                 // Roof azimuth: 180° (true south) is optimal in India and
                 // is still the default, so default results are unchanged.
@@ -9073,21 +9143,7 @@
 
                 // 2. DISCOM Tiered Electricity Rates (2026 Slab Structure, Delhi reference)
                 // Slab 1: 0-200 units → ₹3.0, Slab 2: 201-400 → ₹4.5, Slab 3: 401-800 → ₹6.5, Slab 4: 800+ → ₹8.0
-                function calcTieredRate(annualKWh) {
-                    const monthly = annualKWh / 12;
-                    let cost = 0;
-                    if (monthly <= 200) {
-                        cost = monthly * 3.0;
-                    } else if (monthly <= 400) {
-                        cost = 200 * 3.0 + (monthly - 200) * 4.5;
-                    } else if (monthly <= 800) {
-                        cost = 200 * 3.0 + 200 * 4.5 + (monthly - 400) * 6.5;
-                    } else {
-                        cost = 200 * 3.0 + 200 * 4.5 + 400 * 6.5 + (monthly - 800) * 8.0;
-                    }
-                    return (cost * 12) / annualKWh; // Effective blended rate
-                }
-                const effectiveRate = calcTieredRate(6000); // Blended rate for typical urban household
+                const effectiveRate = calculateBlendedTariffRate(6000); // Blended rate for typical urban household
                 const exportRateINR = 3.5; // Typical net metering export credit — DISCOM avoided cost rate
 
                 // 3. Enhanced Energy & Savings with tiered billing
@@ -9137,7 +9193,7 @@
                         baseMaintenanceCost *
                         Math.pow(1 + maintenanceEscalation, year - 1);
 
-                    const yearEnergy = annualProduction * degradationFactor;
+                    const yearEnergy = calculateDegradedProduction(annualProduction, year, 1);
                     const yearSavings =
                         annualSavingsINR * degradationFactor * inflationFactor;
                     const yearCashFlow = yearSavings - maintenanceCost;
@@ -9149,7 +9205,6 @@
                     yearCashFlows.push(netYearCashFlow);
                     totalLifetimeSavings += yearSavings;
                     totalLifetimeEnergy += yearEnergy;
-                    npv += netYearCashFlow / Math.pow(1 + discountRate, year);
 
                     // LCOE components
                     totalDiscountedCosts +=
@@ -9158,6 +9213,8 @@
                     totalDiscountedEnergy +=
                         yearEnergy / Math.pow(1 + discountRate, year);
                 }
+
+                npv = calculateNPV(yearCashFlows, discountRate);
 
                 const totalMaintenanceCost25 = Array.from(
                     { length: systemLifetimeYears },
@@ -9169,33 +9226,9 @@
                     totalProfitINR - totalMaintenanceCost25 - inverterCost * 0.4;
 
                 // 6. LCOE — Levelized Cost of Energy (INR/kWh)
-                const lcoe =
-                    totalDiscountedEnergy > 0
-                        ? totalDiscountedCosts / totalDiscountedEnergy
-                        : 0;
+                const lcoe = calculateLCOE(totalDiscountedCosts, totalDiscountedEnergy);
 
                 // 7. IRR — Internal Rate of Return (Newton-Raphson method)
-                function calcIRR(cashFlows, guess) {
-                    let rate = guess || 0.1;
-                    for (let iter = 0; iter < 100; iter++) {
-                        let npvCalc = 0,
-                            dnpv = 0;
-                        for (let t = 0; t < cashFlows.length; t++) {
-                            const factor = Math.pow(1 + rate, t);
-                            npvCalc += cashFlows[t] / factor;
-                            if (t > 0)
-                                dnpv -= (t * cashFlows[t]) / Math.pow(1 + rate, t + 1);
-                        }
-                        if (Math.abs(dnpv) < 1e-10) break;
-                        const newRate = rate - npvCalc / dnpv;
-                        if (Math.abs(newRate - rate) < 1e-7) {
-                            rate = newRate;
-                            break;
-                        }
-                        rate = newRate;
-                    }
-                    return isFinite(rate) && rate > -1 ? rate : 0;
-                }
                 const irr = calcIRR(yearCashFlows, 0.1);
 
                 const coveragePercent = Math.min(
