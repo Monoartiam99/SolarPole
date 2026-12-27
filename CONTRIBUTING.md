@@ -83,6 +83,8 @@ Open http://localhost:8000/solar_advanced.html
 
 Landing page: `npm install` then `npm run dev` from the repository root (http://localhost:3000). Run `npm run lint` before submitting TypeScript changes.
 
+Run `npm test` from the repository root after `npm install` to run Vitest calculation tests without a browser or Python server.
+
 ## 📏 Code Style
 
 - **Match the file you're editing** and don't reformat unrelated code.
@@ -114,7 +116,7 @@ If a maintainer finds a PR that breaks this policy, it can be closed. Valid comp
 
 ## ✅ Before You Open a PR
 
-There are no automated tests yet, so test by hand: search a location, draw a roof, run the calculation, check the Production, Financial and AI Chat tabs, and confirm there are no new console errors.
+Calculator mathematics has automated Vitest coverage; also test the app by hand: search a location, draw a roof, run the calculation, check the Production, Financial and AI Chat tabs, and confirm there are no new console errors.
 
 ## 💬 Where to Ask Questions
 
