@@ -24,7 +24,7 @@ const MAX_ROOF_SECTIONS = 20;
 const MAX_OBSTACLES = 200;
 const MAX_SHARE_URL_LENGTH = 2000;
 // Generous India bounding box (mainland + islands).
-const INDIA_BOUNDS = { minLat: 6, maxLat: 38, minLng: 68, maxLng: 98 };
+const PROJECT_INDIA_BOUNDS = { minLat: 6, maxLat: 38, minLng: 68, maxLng: 98 };
 
 class ProjectStateError extends Error {}
 
@@ -42,8 +42,8 @@ function checkLatLng(lat, lng, what) {
         throw new ProjectStateError(`${what} has a non-numeric coordinate.`);
     }
     if (
-        lat < INDIA_BOUNDS.minLat || lat > INDIA_BOUNDS.maxLat ||
-        lng < INDIA_BOUNDS.minLng || lng > INDIA_BOUNDS.maxLng
+        lat < PROJECT_INDIA_BOUNDS.minLat || lat > PROJECT_INDIA_BOUNDS.maxLat ||
+        lng < PROJECT_INDIA_BOUNDS.minLng || lng > PROJECT_INDIA_BOUNDS.maxLng
     ) {
         throw new ProjectStateError(
             `${what} is outside India (${lat}, ${lng}); SolarPole only covers India.`,
@@ -272,7 +272,7 @@ const SolarPoleProject = {
     MAX_PROJECT_BYTES,
     MAX_POLYGON_VERTICES,
     MAX_SHARE_URL_LENGTH,
-    INDIA_BOUNDS,
+    INDIA_BOUNDS: PROJECT_INDIA_BOUNDS,
     ProjectStateError,
     buildProject,
     validateProject,

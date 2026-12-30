@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "vitest run --root . tests/ && node --test frontend/azimuth.test.cjs"
+    "validate:tariffs": "node scripts/validate-tariffs.mjs",
+    "test": "vitest run --root . tests/ && node --test frontend/azimuth.test.cjs && node scripts/validate-tariffs.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

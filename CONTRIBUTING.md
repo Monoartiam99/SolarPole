@@ -118,6 +118,15 @@ If a maintainer finds a PR that breaks this policy, it can be closed. Valid comp
 
 Calculator mathematics has automated Vitest coverage; also test the app by hand: search a location, draw a roof, run the calculation, check the Production, Financial and AI Chat tabs, and confirm there are no new console errors.
 
+## ⚡ Adding a State Electricity Tariff
+
+State-wise domestic tariffs live in `data/tariffs.json` (`schemaVersion: 1`). To add a state or DISCOM:
+
+1. Add a new object to `entries` with a unique `id`, `state`, 2-letter `stateCode`, `discom`, `category`, and `billingMode` (`"telescopic"` or `"whole"`).
+2. List contiguous `slabs` starting at `fromKwh: 0` with no gaps or overlaps, positive `ratePerKwh`, and `toKwh: null` on the last slab.
+3. Include `fixedChargePerMonth`, `netMetering` (`available`, `exportCreditPerKwh`, `settlement`), an official SERC tariff order `source` URL, and ISO dates for `effectiveFrom` and `lastVerified`.
+4. Run `npm run validate:tariffs` and `npm test` before opening your PR.
+
 ## 💬 Where to Ask Questions
 
 Please ask in public so everyone can learn from the answers:
