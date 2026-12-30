@@ -616,6 +616,20 @@
             box-shadow: 0 2px 12px rgba(28, 27, 25, 0.066) !important;
         }
 
+        #tariffSelector,
+        #tariffSelector:hover,
+        #tariffSelector:focus {
+            background: var(--bg-card) !important;
+            color: var(--text) !important;
+            border: 1px solid var(--border) !important;
+        }
+
+        #tariffSelector:focus {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 3px rgba(184, 144, 71, 0.18) !important;
+            transform: none !important;
+        }
+
         .chart-container {
             background: linear-gradient(135deg,
                     rgba(30, 41, 59, 0.6) 0%,
@@ -5013,6 +5027,26 @@
                             </button>
                         </div>
 
+                        <!-- State-wise Electricity Tariff -->
+                        <div class="slider-container">
+                            <div class="slider-header">
+                                <span class="slider-label">Electricity Tariff (State / DISCOM)</span>
+                                <span class="slider-value" id="tariffRateBadge">--</span>
+                            </div>
+                            <select id="tariffSelector" aria-label="Select state electricity tariff"
+                                style="width: 100%; padding: 8px 12px !important; border-radius: 8px !important; border: 1px solid var(--border) !important; background: var(--bg-card) !important; color: var(--text) !important; font-size: 13px; font-weight: 500;"
+                                onchange="onTariffSelectionChange(this.value)">
+                                <option value="in-dl-bses-residential">Delhi — BSES (Reference)</option>
+                            </select>
+                            <div id="tariffMeta" style="font-size: 12px; color: var(--text-secondary); margin-top: 6px;">
+                                Residential • Telescopic • Export credit: ₹3.50/kWh
+                            </div>
+                            <div id="tariffFallbackNotice" role="status" hidden
+                                style="margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: var(--text);">
+                                Using Delhi reference tariff. Your state is not yet supported.
+                            </div>
+                        </div>
+
                         <!-- Advanced Features Toolbar -->
                         <div class="feature-toolbar">
                             <button class="feature-btn" id="obstacleBtn" onclick="toggleObstacleMode()"
@@ -5626,6 +5660,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.0.0/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <script src="azimuth.js"></script>
+    <script src="tariffs.js"></script>
     <script src="project-state.js"></script>
 
     <script>
@@ -6079,6 +6114,147 @@
             // Optimal tilt angle ≈ latitude for annual average (Delhi ~28.6°)
             return Math.round(currentLat);
         }
+
+        // State-wise electricity tariff selection + reverse-geocoded auto-detect.
+        const TARIFF_FALLBACK_NOTICE =
+            (typeof SolarPoleTariffs !== "undefined" && SolarPoleTariffs.FALLBACK_NOTICE) ||
+            "Using Delhi reference tariff. Your state is not yet supported.";
+        let tariffEntries =
+            typeof SolarPoleTariffs !== "undefined" && SolarPoleTariffs.DEFAULT_DELHI_TARIFF
+                ? [SolarPoleTariffs.DEFAULT_DELHI_TARIFF]
+                : [];
+        let activeTariff = tariffEntries[0] || null;
+        let tariffManualOverride = false;
+        let tariffFallbackVisible = false;
+        let detectedStateName = "";
+        let lastGeocodedKey = "";
+        const reverseGeocodeCache = new Map();
+
+        function populateTariffSelector() {
+            const select = document.getElementById("tariffSelector");
+            if (!select || !Array.isArray(tariffEntries) || tariffEntries.length === 0) return;
+            select.innerHTML = "";
+            tariffEntries.forEach((entry) => {
+                const option = document.createElement("option");
+                option.value = entry.id;
+                option.textContent = `${entry.state} — ${entry.discom} (${entry.billingMode})`;
+                select.appendChild(option);
+            });
+            if (activeTariff) {
+                select.value = activeTariff.id;
+            }
+        }
+
+        function renderTariffUI() {
+            const select = document.getElementById("tariffSelector");
+            if (select && activeTariff) {
+                select.value = activeTariff.id;
+            }
+            const blended = calculateBlendedTariffRate(6000, activeTariff);
+            const exportRate =
+                typeof SolarPoleTariffs !== "undefined"
+                    ? SolarPoleTariffs.getExportRatePerKwh(activeTariff)
+                    : 3.5;
+
+            const badge = document.getElementById("tariffRateBadge");
+            if (badge) {
+                badge.textContent = `₹${blended.toFixed(2)}/kWh`;
+            }
+
+            const meta = document.getElementById("tariffMeta");
+            if (meta && activeTariff) {
+                const modeLabel = activeTariff.billingMode === "whole" ? "Whole-slab" : "Telescopic";
+                const fixed = activeTariff.fixedChargePerMonth || 0;
+                const sourceLink = activeTariff.source
+                    ? ` • <a href="${activeTariff.source}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Source</a>`
+                    : "";
+                const detectedTag =
+                    detectedStateName && !tariffManualOverride
+                        ? ` • Detected: ${detectedStateName}`
+                        : "";
+                meta.innerHTML = `${modeLabel} • Fixed: ₹${fixed}/mo • Export: ₹${exportRate.toFixed(2)}/kWh${detectedTag}${sourceLink}`;
+            }
+
+            const noticeEl = document.getElementById("tariffFallbackNotice");
+            if (noticeEl) {
+                noticeEl.textContent = TARIFF_FALLBACK_NOTICE;
+                noticeEl.hidden = !tariffFallbackVisible;
+            }
+        }
+
+        async function loadTariffEntries() {
+            populateTariffSelector();
+            renderTariffUI();
+            try {
+                const response = await fetch("/data/tariffs.json");
+                if (!response.ok) return;
+                const payload = await response.json();
+                if (payload && Array.isArray(payload.entries) && payload.entries.length > 0) {
+                    tariffEntries = payload.entries;
+                    if (!activeTariff) {
+                        activeTariff = tariffEntries[0];
+                    } else if (typeof SolarPoleTariffs !== "undefined") {
+                        activeTariff = SolarPoleTariffs.getTariffById(tariffEntries, activeTariff.id);
+                    }
+                    populateTariffSelector();
+                    renderTariffUI();
+                }
+            } catch (error) {
+                console.warn("Could not load /data/tariffs.json; using Delhi reference.", error);
+            }
+        }
+
+        function onTariffSelectionChange(tariffId) {
+            if (typeof SolarPoleTariffs === "undefined") return;
+            tariffManualOverride = true;
+            tariffFallbackVisible = false;
+            activeTariff = SolarPoleTariffs.getTariffById(tariffEntries, tariffId);
+            renderTariffUI();
+            if (roofArea > 0 && !isCalculating) {
+                calculateSolar();
+            } else {
+                showStatus(`Tariff switched to ${activeTariff.state} (${activeTariff.discom})`, "info");
+            }
+        }
+
+        async function detectStateAndApplyTariff(lat, lon, forceAuto = false) {
+            if (typeof SolarPoleTariffs === "undefined") return;
+            if (forceAuto) {
+                tariffManualOverride = false;
+            }
+            if (tariffManualOverride) return;
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+
+            const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+            if (!forceAuto && cacheKey === lastGeocodedKey) return;
+            lastGeocodedKey = cacheKey;
+
+            let stateName = reverseGeocodeCache.get(cacheKey);
+            if (stateName === undefined) {
+                try {
+                    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=5&addressdetails=1`;
+                    const response = await fetch(url);
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    stateName = (data && data.address && data.address.state) || "";
+                    reverseGeocodeCache.set(cacheKey, stateName);
+                } catch (error) {
+                    console.warn("Reverse geocoding failed; keeping current tariff.", error);
+                    return;
+                }
+            }
+
+            detectedStateName = stateName;
+            const selection = SolarPoleTariffs.selectTariffForState(tariffEntries, stateName);
+            activeTariff = selection.entry;
+            tariffFallbackVisible = selection.isFallback;
+            renderTariffUI();
+        }
+
+        // Load tariff catalog on startup.
+        document.addEventListener("DOMContentLoaded", () => {
+            loadTariffEntries();
+        });
 
         // Roof azimuth control. Model + sources live in azimuth.js
         // (SolarPoleAzimuth); 180 = south gives a factor of exactly 1,
@@ -8154,6 +8330,7 @@
             document.getElementById("locationCard").style.display = "block";
             document.getElementById("locationDetails").innerHTML =
                 `<strong>${item.display_name}</strong><br>Lat: ${currentLat.toFixed(6)}, Lon: ${currentLon.toFixed(6)}`;
+            detectStateAndApplyTariff(currentLat, currentLon, true);
             showStatus("Location selected!", "success");
         }
 
@@ -8207,6 +8384,7 @@
                     document.getElementById("locationCard").style.display = "block";
                     document.getElementById("locationDetails").innerHTML =
                         `<strong>${data[0].display_name}</strong><br>Lat: ${currentLat.toFixed(6)}, Lon: ${currentLon.toFixed(6)}`;
+                    detectStateAndApplyTariff(currentLat, currentLon, true);
                     showStatus("Location found!", "success");
                 } else {
                     showStatus("Location not found", "error");
@@ -8823,23 +9001,60 @@
             return Math.max(0.87, 1 - Math.abs(tilt - optimalTilt) * 0.004);
         }
 
-        function calculateAnnualTariffCost(annualKWh) {
+        function calculateAnnualTariffCost(annualKWh, tariffEntry) {
+            if (!Number.isFinite(annualKWh) || annualKWh <= 0) return 0;
             const monthly = annualKWh / 12;
-            let cost = 0;
-            if (monthly <= 200) {
-                cost = monthly * 3.0;
-            } else if (monthly <= 400) {
-                cost = 200 * 3.0 + (monthly - 200) * 4.5;
-            } else if (monthly <= 800) {
-                cost = 200 * 3.0 + 200 * 4.5 + (monthly - 400) * 6.5;
+            const slabs =
+                tariffEntry &&
+                Array.isArray(tariffEntry.slabs) &&
+                tariffEntry.slabs.length > 0
+                    ? tariffEntry.slabs
+                    : [
+                        { fromKwh: 0, toKwh: 200, ratePerKwh: 3.0 },
+                        { fromKwh: 200, toKwh: 400, ratePerKwh: 4.5 },
+                        { fromKwh: 400, toKwh: 800, ratePerKwh: 6.5 },
+                        { fromKwh: 800, toKwh: null, ratePerKwh: 8.0 },
+                    ];
+            const billingMode =
+                tariffEntry && tariffEntry.billingMode === "whole"
+                    ? "whole"
+                    : "telescopic";
+            const fixedCharge =
+                tariffEntry &&
+                typeof tariffEntry.fixedChargePerMonth === "number" &&
+                Number.isFinite(tariffEntry.fixedChargePerMonth) &&
+                tariffEntry.fixedChargePerMonth > 0
+                    ? tariffEntry.fixedChargePerMonth
+                    : 0;
+
+            let energyCost = 0;
+            if (billingMode === "whole") {
+                let matched = slabs[slabs.length - 1];
+                for (const slab of slabs) {
+                    const upper = slab.toKwh === null ? Infinity : slab.toKwh;
+                    if (monthly > slab.fromKwh && monthly <= upper) {
+                        matched = slab;
+                        break;
+                    }
+                }
+                energyCost = monthly * matched.ratePerKwh;
             } else {
-                cost = 200 * 3.0 + 200 * 4.5 + 400 * 6.5 + (monthly - 800) * 8.0;
+                for (const slab of slabs) {
+                    if (monthly <= slab.fromKwh) break;
+                    const upper = slab.toKwh === null ? Infinity : slab.toKwh;
+                    const unitsInSlab = Math.min(monthly, upper) - slab.fromKwh;
+                    if (unitsInSlab > 0) {
+                        energyCost += unitsInSlab * slab.ratePerKwh;
+                    }
+                }
             }
-            return cost * 12;
+            return (energyCost + fixedCharge) * 12;
         }
 
-        function calculateBlendedTariffRate(annualKWh) {
-            return annualKWh === 0 ? 0 : calculateAnnualTariffCost(annualKWh) / annualKWh;
+        function calculateBlendedTariffRate(annualKWh, tariffEntry) {
+            return annualKWh === 0
+                ? 0
+                : calculateAnnualTariffCost(annualKWh, tariffEntry) / annualKWh;
         }
 
         function calculateDegradedProduction(production, year, firstYearFactor = 0.98) {
@@ -9172,13 +9387,15 @@
                 const systemCostINR = sizing.systemCostINR || totalInitialInvestment;
                 const netCostINR = sizing.netCostINR || totalInitialInvestment;
 
-                // 2. DISCOM Tiered Electricity Rates (2026 Slab Structure, Delhi reference)
-                // Slab 1: 0-200 units → ₹3.0, Slab 2: 201-400 → ₹4.5, Slab 3: 401-800 → ₹6.5, Slab 4: 800+ → ₹8.0
-                const effectiveRate = calculateBlendedTariffRate(6000); // Blended rate for typical urban household
-                const exportRateINR = 3.5; // Typical net metering export credit — DISCOM avoided cost rate
+                // 2. State-wise DISCOM tariff & net-metering export credit (falls back to Delhi reference)
+                const avgAnnualUsage = 6000; // Typical Indian urban household with AC
+                const effectiveRate = calculateBlendedTariffRate(avgAnnualUsage, activeTariff);
+                const exportRateINR =
+                    typeof SolarPoleTariffs !== "undefined"
+                        ? SolarPoleTariffs.getExportRatePerKwh(activeTariff)
+                        : 3.5;
 
                 // 3. Enhanced Energy & Savings with tiered billing
-                const avgAnnualUsage = 6000; // Typical Indian urban household with AC
                 const selfConsumptionRate = 0.7; // 70% self-consumption (conservative realistic)
                 const energySelfConsumed = Math.min(
                     annualProduction * selfConsumptionRate,
@@ -10843,7 +11060,7 @@ ${systemContext}`,
                 ensureSpace(55);
                 sectionTitle("Financial Analysis");
 
-                const electricityRate = 7.5;
+                const electricityRate = calculateBlendedTariffRate(6000, activeTariff);
                 const annualSavings = annualProduction * electricityRate;
                 const paybackYears = sizing.systemCostINR / annualSavings;
                 const profit25yr = annualSavings * 25 - sizing.systemCostINR;

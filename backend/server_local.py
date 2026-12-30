@@ -64,6 +64,16 @@ class ProxyRequestHandler(http.server.SimpleHTTPRequestHandler):
         except ValueError:
             return str(frontend_path)
 
+        if relative_path.parts and relative_path.parts[0] == 'data':
+            repo_data_dir = (PROJECT_ROOT / 'data').resolve()
+            repo_data_path = (PROJECT_ROOT / relative_path).resolve()
+            try:
+                repo_data_path.relative_to(repo_data_dir)
+                if repo_data_path.is_file():
+                    return str(repo_data_path)
+            except ValueError:
+                pass
+
         public_path = FRONTEND_DIR / 'public' / relative_path
         return str(public_path if public_path.exists() else frontend_path)
 

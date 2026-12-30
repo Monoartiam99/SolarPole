@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "in-dl-bses-residential",
+      "state": "Delhi",
+      "stateCode": "DL",
+      "discom": "BSES",
+      "category": "residential",
+      "billingMode": "telescopic",
+      "slabs": [
+        { "fromKwh": 0, "toKwh": 200, "ratePerKwh": 3.0 },
+        { "fromKwh": 200, "toKwh": 400, "ratePerKwh": 4.5 },
+        { "fromKwh": 400, "toKwh": 800, "ratePerKwh": 6.5 },
+        { "fromKwh": 800, "toKwh": null, "ratePerKwh": 8.0 }
+      ],
+      "fixedChargePerMonth": 0,
+      "netMetering": {
+        "available": true,
+        "exportCreditPerKwh": 3.5,
+        "settlement": "annual"
+      },
+      "source": "https://www.derc.gov.in/tariff-orders",
+      "effectiveFrom": "2024-04-01",
+      "lastVerified": "2026-12-30"
+    },
+    {
+      "id": "in-mh-msedcl-residential",
+      "state": "Maharashtra",
+      "stateCode": "MH",
+      "discom": "MSEDCL",
+      "category": "residential",
+      "billingMode": "telescopic",
+      "slabs": [
+        { "fromKwh": 0, "toKwh": 100, "ratePerKwh": 3.96 },
+        { "fromKwh": 100, "toKwh": 300, "ratePerKwh": 10.8 },
+        { "fromKwh": 300, "toKwh": 500, "ratePerKwh": 15.03 },
+        { "fromKwh": 500, "toKwh": null, "ratePerKwh": 17.53 }
+      ],
+      "fixedChargePerMonth": 130,
+      "netMetering": {
+        "available": true,
+        "exportCreditPerKwh": 3.3,
+        "settlement": "annual"
+      },
+      "source": "https://www.merc.gov.in/tariff-orders",
+      "effectiveFrom": "2025-04-01",
+      "lastVerified": "2026-12-30"
+    },
+    {
+      "id": "in-gj-dgvcl-residential",
+      "state": "Gujarat",
+      "stateCode": "GJ",
+      "discom": "DGVCL",
+      "category": "residential",
+      "billingMode": "telescopic",
+      "slabs": [
+        { "fromKwh": 0, "toKwh": 50, "ratePerKwh": 3.05 },
+        { "fromKwh": 50, "toKwh": 100, "ratePerKwh": 3.5 },
+        { "fromKwh": 100, "toKwh": 250, "ratePerKwh": 4.15 },
+        { "fromKwh": 250, "toKwh": null, "ratePerKwh": 5.2 }
+      ],
+      "fixedChargePerMonth": 25,
+      "netMetering": {
+        "available": true,
+        "exportCreditPerKwh": 2.25,
+        "settlement": "annual"
+      },
+      "source": "https://www.gercin.org/tariff-orders/",
+      "effectiveFrom": "2025-04-01",
+      "lastVerified": "2026-12-30"
+    },
+    {
+      "id": "in-ka-bescom-residential",
+      "state": "Karnataka",
+      "stateCode": "KA",
+      "discom": "BESCOM",
+      "category": "residential",
+      "billingMode": "whole",
+      "slabs": [
+        { "fromKwh": 0, "toKwh": null, "ratePerKwh": 5.8 }
+      ],
+      "fixedChargePerMonth": 150,
+      "netMetering": {
+        "available": true,
+        "exportCreditPerKwh": 3.08,
+        "settlement": "annual"
+      },
+      "source": "https://kerc.karnataka.gov.in/",
+      "effectiveFrom": "2025-04-01",
+      "lastVerified": "2026-12-30"
+    },
+    {
+      "id": "in-up-uppcl-residential",
+      "state": "Uttar Pradesh",
+      "stateCode": "UP",
+      "discom": "UPPCL",
+      "category": "residential",
+      "billingMode": "telescopic",
+      "slabs": [
+        { "fromKwh": 0, "toKwh": 150, "ratePerKwh": 5.5 },
+        { "fromKwh": 150, "toKwh": 300, "ratePerKwh": 6.0 },
+        { "fromKwh": 300, "toKwh": 500, "ratePerKwh": 6.5 },
+        { "fromKwh": 500, "toKwh": null, "ratePerKwh": 7.0 }
+      ],
+      "fixedChargePerMonth": 110,
+      "netMetering": {
+        "available": true,
+        "exportCreditPerKwh": 2.0,
+        "settlement": "annual"
+      },
+      "source": "https://www.uperc.org/",
+      "effectiveFrom": "2025-04-01",
+      "lastVerified": "2026-12-30"
+    },
+    {
+      "id": "in-rj-jvvnl-residential",
+      "state": "Rajasthan",
+      "stateCode": "RJ",
+      "discom": "JVVNL",
+      "category": "residential",
+      "billingMode": "telescopic",
+      "slabs": [
+        { "fromKwh": 0, "toKwh": 50, "ratePerKwh": 4.75 },
+        { "fromKwh": 50, "toKwh": 150, "ratePerKwh": 6.0 },
+        { "fromKwh": 150, "toKwh": 500, "ratePerKwh": 7.0 },
+        { "fromKwh": 500, "toKwh": null, "ratePerKwh": 7.5 }
+      ],
+      "fixedChargePerMonth": 250,
+      "netMetering": {
+        "available": true,
+        "exportCreditPerKwh": 3.14,
+        "settlement": "annual"
+      },
+      "source": "https://rerc.rajasthan.gov.in/",
+      "effectiveFrom": "2025-04-01",
+      "lastVerified": "2026-12-30"
+    },
+    {
+      "id": "in-tn-tangedco-residential",
+      "state": "Tamil Nadu",
+      "stateCode": "TN",
+      "discom": "TANGEDCO",
+      "category": "residential",
+      "billingMode": "telescopic",
+      "slabs": [
+        { "fromKwh": 0, "toKwh": 100, "ratePerKwh": 4.5 },
+        { "fromKwh": 100, "toKwh": 250, "ratePerKwh": 6.0 },
+        { "fromKwh": 250, "toKwh": 500, "ratePerKwh": 8.0 },
+        { "fromKwh": 500, "toKwh": null, "ratePerKwh": 11.0 }
+      ],
+      "fixedChargePerMonth": 0,
+      "netMetering": {
+        "available": true,
+        "exportCreditPerKwh": 3.37,
+        "settlement": "annual"
+      },
+      "source": "https://www.tnerc.gov.in/",
+      "effectiveFrom": "2025-07-01",
+      "lastVerified": "2026-12-30"
+    }
+  ]
+}
